@@ -18,9 +18,10 @@ ul, ol { padding-left: .32in; margin: 0; }
 table { border-collapse: collapse; width: 100%; }
 td, th { font-size: 14.5pt; line-height: 1.3; text-align: left; vertical-align: top; padding: .075in .11in; border-bottom: 1px solid #b8c9c2; }
 th { color: #123c36; }
-.dense td, .dense th { font-size: 12.3pt; padding: .055in .1in; }
+.dense td, .dense th { font-size: 11.9pt; padding: .045in .1in; }
 .after { margin-top: .18in; }
 .small { font-size: 12.5pt; color: #4d5c58; }
+.mid li { font-size: 15pt; margin-bottom: .07in; }
 .mid p { font-size: 15.5pt; margin-bottom: .08in; }
 .mid td, .mid th { font-size: 13.3pt; padding: .06in .1in; }
 .refs p { font-size: 14.5pt; margin-bottom: .09in; }
@@ -72,16 +73,16 @@ th { color: #123c36; }
   <p class="after"><b>Why voice is essential:</b> the auction already happens by speaking. The auctioneer can use voice to run the sale, correct it and confirm it. If the confirmed sale still differs from the highest bid heard, the record says so.</p>
 </section>
 
-<section>
+<section class="mid">
   <h2>The working prototype and what we have tested</h2>
   <ul>
-    <li><b>Built:</b> voice-led auctions, a separate big screen, corrections, printable records, questions about saved sales, and a 10-auction voice check. Built-in voice input uses Chrome. Wispr Flow can dictate into a text box.</li>
+    <li><b>Built:</b> voice-led auctions, a big screen, corrections, printable records and a 10-auction voice check. Language options: English, Tamil, Hindi, Malayalam, Telugu and Kannada. Use Chrome's microphone, or dictate with Wispr Flow.</li>
     <li><b>How it works:</b> Chrome or Wispr Flow turns speech into text. Our rules find the bids, check the sale and calculate the bills. No AI model makes these decisions, and the main flow needs no API key.</li>
-    <li><b>What real testing changed:</b> Chrome often wrote "320" as "300 and 20" and misheard "lot" and "sold". We now join split prices, use clearer phrases such as "Next item" and "Winner is", and added Teach my voice to learn how Chrome writes each name.</li>
-    <li><b>Computer-voice test with Chrome's real speech recognition:</b> 3 of 3 auctions were finished, and all 3 first read-backs were right. One closing line had to be repeated, and 10 of 12 bids were recorded. This was one computer voice in quiet conditions, using wording chosen partly with that voice. It does not show accuracy for people.</li>
-    <li><b>Also tested:</b> 23 automated tests, plus the full app in Chrome with simulated speech.</li>
+    <li><b>What real testing changed:</b> Chrome often wrote "320" as "300 and 20" and misheard "lot" and "sold". It also heard "Kumar" as "comma". We now join split prices, use clearer phrases and check names more strictly. Teach my voice learns how Chrome writes each name.</li>
+    <li><b>English test with Chrome's real speech recognition and two computer voices (32 bids):</b> at normal speed, 14 of 16 bids were right. At fast speed, 7 of 16 were right. The other 11 bids were not counted, and none had the wrong price or buyer. We reran all 32 after fixing two mistakes in our test. The first run had 11 of 16 and 5 of 16 right, also with none wrong. These were quiet computer voices, also used to choose some names and phrases. This does not show accuracy for people.</li>
+    <li><b>Other languages:</b> 34 automated tests pass. A full sale in all six languages also worked in Chrome with simulated speech. The five languages other than English have not been tested with real speech, and fluent speakers still need to check them.</li>
   </ul>
-  <p><b>Current limits:</b> English, one auctioneer, a close microphone and no login. BidVoice has not been tested in a real market.</p>
+  <p><b>Current limits:</b> fast speech is not reliable yet. It is for one auctioneer with a close microphone, and has no login. BidVoice has not been tested in a real market.</p>
 </section>
 
 <section>
@@ -119,7 +120,7 @@ th { color: #123c36; }
     <tr><th>Dependency</th><th>Cost</th><th>Availability risk</th><th>Our plan</th></tr>
     <tr><td><b>Browser speech recognition</b> (Web Speech API)</td><td>No API bill for this prototype. A paid service would add a cost for each minute of audio</td><td>Browser support varies. By default it uses a web service and does not work offline [7]. We have no service guarantee. Noise, accents and names can reduce accuracy</td><td>Wispr Flow and typing are available as backups. Before launch, compare paid and on-device Indian-language services on accuracy, speed, privacy and cost per auction hour</td></tr>
     <tr><td><b>Wispr Flow</b> (optional)</td><td>Depends on the user's plan. Hackathon participants received one free month of Pro</td><td>Needs a separate app and account. Its service, features or price may change. It does not update the board until dictated text is sent</td><td>Keep it optional and compare it with Chrome using the same scripts. A commercial product would need suitable terms</td></tr>
-    <tr><td><b>Browser and device voices</b></td><td>No API bill for this prototype</td><td>An English voice may be missing. Some browser voices may need internet access</td><td>Show every reply as text. Before launch, test voices on the devices customers use</td></tr>
+    <tr><td><b>Browser and device voices</b></td><td>No API bill for this prototype</td><td>A voice may be missing for the chosen language. Our test PC had no Tamil, Malayalam, Telugu or Kannada voice. Some voices may need internet access</td><td>Show every reply as text. Before launch, test voices on the devices customers use</td></tr>
     <tr><td><b>AI models and paid APIs</b></td><td>None, so ₹0 for the current auction rules</td><td>None for the rules. They cover fewer ways of speaking than a large AI model might</td><td>Improve the rules using failed sentences, with consent. Keep price checks and bills in code</td></tr>
     <tr><td><b>Node.js and Docker</b></td><td>Node.js is open source. Docker's base tools are available, but Docker Desktop terms depend on the user</td><td>The first build needs an image download. Image or security updates could cause problems</td><td>No third-party Node packages. Use automated startup checks, and pin exact versions before launch</td></tr>
     <tr><td><b>Hosting, internet and microphones</b></td><td>₹0 for hosting the local demo. Hosting, support, backups and headsets are future costs</td><td>An outage could stop voice input, and market noise could affect it. The prototype has no login or backups</td><td>Keep the current process as a backup in the pilot. Before real use, add login, encryption, backups and tested microphones. Set prices using measured costs</td></tr>
@@ -131,9 +132,9 @@ th { color: #123c36; }
   <table>
     <tr><th>Stage</th><th>What we will do</th><th>Move on when</th></tr>
     <tr><td><b>1. Learn</b><br>Weeks 1–4</td><td>With permission, watch auctions at 3 sites. Speak with farmers, buyers, auctioneers and billing staff. Run practice sales with made-up data in quiet and busy conditions</td><td>At least 2 sites want a trial, and at least 80% of first read-backs are right. No wrong sale is saved in 100 practice sales</td></tr>
-    <tr><td><b>2. Trial</b><br>Months 2–4</td><td>Work with one FPO or co-operative. Add login, backups and its local language. Use 3 counters alongside the current process for 2 weeks. The current record stays official</td><td>At least 95% of first read-backs are right, all saved sales match the official record, and staff want to continue</td></tr>
+    <tr><td><b>2. Trial</b><br>Months 2–4</td><td>Work with one FPO or co-operative. Add login and backups. Test its local language with fluent speakers. Use 3 counters alongside the current process for 2 weeks. The current record stays official</td><td>At least 95% of first read-backs are right, all saved sales match the official record, and staff want to continue</td></tr>
     <tr><td><b>3. Paid pilot</b><br>Months 5–8</td><td>Offer ₹999 a counter each month at 5 sites. Reach them through FPO networks, co-operatives and market operators</td><td>At least 3 sites renew, and income covers support, speech and hosting costs</td></tr>
-    <tr><td><b>4. Grow</b><br>From month 9</td><td>Add languages one at a time, plus billing links. Test fish and flower auctions separately. Work with existing billing companies</td><td>Each new market meets the same accuracy, renewal and cost targets</td></tr>
+    <tr><td><b>4. Grow</b><br>From month 9</td><td>Test and improve languages one at a time. Add billing links. Test fish and flower auctions separately. Work with existing billing companies</td><td>Each new market meets the same accuracy, renewal and cost targets</td></tr>
   </table>
   <p class="after"><b>Biggest sales risk:</b> some agents or buyers may not want more transparency. We will start with member-owned groups that may benefit from clear records. All figures on this slide are targets, not results.</p>
 </section>
@@ -144,7 +145,7 @@ th { color: #123c36; }
     <li><b>Goal for farmers:</b> a clear statement showing the quantity, price, charges and final payment.</li>
     <li><b>Goal for buyers and auction teams:</b> quicker bills, and a record to check when there is a question.</li>
     <li><b>What we will measure:</b> missed bids, first read-back accuracy, wrong sales saved, time from sale to bill, disputes per 100 sales, and paid renewals.</li>
-    <li><b>Main technical risk:</b> fast speech, noise, local languages and similar names. A person could also confirm a mistake. Checks and read-backs lower these risks but cannot remove them.</li>
+    <li><b>Main technical risk:</b> fast speech (7 of 16 bids right in our test), noise, local languages and similar names. A person could also confirm a mistake. Checks and read-backs lower these risks but cannot remove them.</li>
     <li><b>Trust limit:</b> BidVoice records what it hears and what the auctioneer confirms. It cannot prove that a sale was fair, or detect bids nobody says aloud.</li>
     <li><b>Privacy and rules:</b> real use needs consent, market permission, secure accounts, data deletion, local fee rules and a legal review. The demo uses made-up people and example charges.</li>
   </ul>

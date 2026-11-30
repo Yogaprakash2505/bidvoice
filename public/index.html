@@ -11,6 +11,7 @@
 <body>
   <header>
     <h1>BidVoice</h1>
+    <label class="language">Language <select id="language"></select></label>
     <nav aria-label="Sections">
       <button type="button" data-view="auction">Auction</button>
       <button type="button" data-view="sales">Sales</button>
@@ -36,11 +37,14 @@
         <details class="help">
           <summary>What can I say?</summary>
           <ul>
-            <li>“Next item. Murugan, tomatoes, 40 boxes, starting price 300 rupees.”</li>
-            <li>“320 rupees, Kumar.” Pause, then say the next bid.</li>
-            <li>“Winner is Kumar, 320 rupees.” Then “Yes”, or “The price is 380 rupees.”</li>
-            <li>“Undo”, “No sale” or “Cancel sale”.</li>
-            <li>Between lots: “How much did Murugan’s tomatoes sell for?”</li>
+            <li id="say-open"></li>
+            <li id="say-bid"></li>
+            <li id="say-close"></li>
+            <li id="say-fix"></li>
+            <li id="say-yes"></li>
+            <li>Pause briefly after each bid.</li>
+            <li>In English: “Undo”, “No sale” or “Cancel sale”.</li>
+            <li>In English, between lots: “How much did Lakshmi’s tomatoes sell for?”</li>
           </ul>
         </details>
         <p><a href="/board" target="_blank" rel="noopener">Open the big screen</a></p>

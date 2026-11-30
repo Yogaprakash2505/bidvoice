@@ -46,7 +46,7 @@ export function createApp(store) {
   const actions = {
     '/api/hear': (body) => {
       if (typeof body?.text !== 'string' || !body.text.trim() || body.text.length > 600) return [400, { error: 'Invalid text' }];
-      const result = hear(store.state, body.text);
+      const result = hear(store.state, body.text, Date.now(), { lang: String(body.lang ?? 'en'), first: typeof body.first === 'string' ? body.first : '' });
       store.set(result.state);
       return [200, result];
     },

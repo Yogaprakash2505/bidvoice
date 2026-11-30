@@ -45,7 +45,7 @@ export function drawBoard(board, state, heardLot = null) {
     el('p', 'facts', facts.join(' · ')),
     price,
     el('p', 'buyer', high ? high.buyer : shown.start ? 'Starting price' : 'Waiting for bids'),
-    lot.warning && el('p', 'warning', `Not counted: ${lot.warning}`),
+    lot.warning && el('p', 'warning', `Not counted yet. ${lot.warning}`),
     lot.phase === 'check' && el('p', 'checking', 'Checking the sale. Not saved yet'),
     lot.phase === 'nosale' && el('p', 'checking', 'Close without a sale?'),
     ladder,

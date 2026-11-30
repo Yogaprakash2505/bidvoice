@@ -42,11 +42,21 @@ You can also say "Undo", "No sale" or "Cancel sale". "Lot 12" and "Sold to Kumar
 
 **Using Wispr Flow:** click the text box and dictate. Dictated text is sent automatically. You can also use Flow for the voice check.
 
+## Languages
+
+Choose **English, Tamil, Hindi, Malayalam, Telugu or Kannada** at the top of the page. BidVoice listens in that language. **What can I say?**, **Teach my voice** and **Voice check** show lines to say in it. The main sale checks and replies are translated. Buttons, board labels, records and some less common messages stay in English.
+
+Every language uses the same auction rules. They understand the suggested phrases, digits and common spoken numbers, such as "तीन सौ बीस" for 320. They do not cover every dialect, word ending or joined number word. Unknown words are not guessed. Tamil, Hindi, Malayalam, Telugu and Kannada have been tested **only with text, not real speech**. Their wording still needs to be checked by fluent speakers.
+
+Replies are spoken only if the browser has a voice for that language. Otherwise, read the reply and wait for "Listening".
+
 ## How mistakes are caught
 
 - **Nothing is saved without a clear "Yes"** after the read-back. BidVoice ignores anything it heard before the read-back ended.
 - **The sale is compared with the highest bid.** If the price or buyer is different, BidVoice asks. "Yes" alone does not answer that question.
 - **Some bids are not counted:** those from people who are not on the buyer list, those that are not higher than the current bid, and those below the starting price. A very large jump must be said twice.
+- **Names are not guessed from similar words.** "Coomar" can match Kumar because it has the same sound, but "comma" cannot. A name can also match a spelling you have taught. If the name is unclear, BidVoice keeps the price for 8 seconds so you can say just the name.
+- **The auction record shows Chrome's first guess** if BidVoice used a different one.
 - **Asking for a price is not a bid.** For example, "Do I hear 400?" is ignored.
 - **Missing details are asked for.** Totals are calculated in code, not by AI.
 - **Differences stay visible.** If the confirmed sale is different from the highest bid BidVoice heard, the record says so. Corrections and bids that were not counted are also recorded.
@@ -66,6 +76,8 @@ While someone is still speaking, the auction screen shows what it thinks it is h
 | Part | File |
 |---|---|
 | Numbers, names and common recognition mistakes | `public/words.js` |
+| Words and numbers in six languages | `public/languages.js` |
+| Replies in six languages | `public/replies.js` |
 | Bids, sale checks, corrections and bills | `public/auction.js` |
 | Listening, speaking and their order | `public/voice.js` |
 | Screens, records and voice check | `public/app.js`, `public/view.js`, `public/board.js` |
@@ -78,14 +90,23 @@ The app uses rules and has no AI model or package dependencies. Data is saved in
 
 Run the automated tests with `npm test`. They cover bids, recognition mistakes, sale checks, early "Yes" answers, corrections, bills, live updates and restarts. Some use text that Chrome's real speech recognition wrote for our recordings, such as "300 and 20" for 320. The GitHub workflow is set up to run these tests, start the app with Docker Compose, save a sale and check that it survives a restart.
 
-**Real speech recognition, with a computer voice:** we played generated audio into Chrome's real speech recognition. The microphone was blocked. An early version relied on words such as "Lot" and "Sold", which Chrome often misheard, and it did not join split prices. We changed the suggested wording and the rules after that test. In a short test of the new version:
-- 3 of 3 auctions were finished.
-- The first read-back was right in all 3, but one closing line had to be repeated.
-- 10 of 12 bids were recorded.
+**Real Chrome speech recognition, English, computer voices:** we played generated audio into Chrome's real speech recognition. The microphone was blocked. We tested 8 bids at 2 speeds with 2 voices, so there were 32 tests:
 
-This test used one computer voice, quiet audio, and names and wording chosen using that same voice. It is too small to show accuracy, and it **does not show how well the app understands people**. Longer test runs stopped before giving any results, so they are not counted.
+| Speed | Right price and buyer | Not counted | Wrong price or buyer |
+|---|---|---|---|
+| Normal | 14 of 16 | 2 | 0 |
+| Fast | 7 of 16 | 9 | 0 |
 
-The full app, including the Flow text box and Teach my voice, was also tested in Chrome with **simulated** speech recognition and dictated text. The real Wispr Flow app was not used in that test.
+With one voice, Chrome returned no text for 7 of the 8 fast bids. These are the results of the second run. In the first run, our test's starting price was too low and it stopped listening too soon, so we fixed both problems and ran all 32 tests again. The first run had 11 of 16 right at normal speed, 5 of 16 at fast speed, and no wrong bids.
+
+Earlier tests led to these changes:
+- Chrome often wrote 320 as "300 and 20", so split prices are now joined.
+- It often misheard "Lot" and "Sold", so we now suggest "Next item" and "Winner is".
+- In one recording, it heard "comma" and an older version matched it to Kumar. Names are now checked more strictly.
+
+This is a small test with quiet computer voices. The names and phrases were chosen partly using the same voices. It **does not show how well the app understands people**, noisy markets or the other languages.
+
+The full app was also tested in Chrome with **simulated** speech recognition and dictated text. This included one full sale in each language. The real Wispr Flow app was not used in that test.
 
 **Voice check** in the app runs 10 short practice auctions with your own voice, using Chrome or Wispr Flow. It reports:
 - how often the price and buyer were right at the first read-back
@@ -99,7 +120,7 @@ BidVoice has **not been tested in a real market**.
 
 - BidVoice does not record or store audio, but the browser's speech service or Wispr Flow may process it. **Recognised text, names, bids and sales are saved**, unencrypted, until they are deleted in the app.
 - This is a single-auction prototype **with no login**. Anyone who can open it can view, change or delete its data. Use made-up names, and do not put it on a public server.
-- It works in English with one auctioneer. Real markets would need local languages, better microphones and tests in noisy conditions.
+- It is designed for one auctioneer with a close microphone. English has been tested with real speech recognition only in small tests. The other five languages have not been tested with speech. Fast speech is not reliable yet. Real markets would need tests with local speakers, better microphones and noise.
 - Names that sound alike can be mixed up. **Setup** warns about some similar names.
 - The charges are examples. Real fees depend on each market's rules. BidVoice does not give tax or legal advice.
 - Records show what BidVoice heard and what the auctioneer confirmed. They **cannot prove that a sale was fair**, include bids nobody said aloud, or detect every kind of cheating.

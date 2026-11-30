@@ -1,11 +1,13 @@
 // The auction itself: hear(state, text, now) returns the new state and what to say.
 // It has no screen, network or storage code, so the server, the voice check and the tests all use it.
+import { LANGUAGES, toEnglish } from './languages.js';
+import { reply } from './replies.js';
 import { COMMON, LOOSE_LOT, LOT, UNITS, nameAt, readNames, tokenize } from './words.js';
 
 const isNum = (t) => typeof t === 'number';
 const MAX_PRICE = 1_000_000;
 const MAX_QTY = 100_000;
-const CALL_LASTS = 4000; // a price on its own waits this long for a buyer's name
+const CALL_LASTS = 8000; // a price on its own waits this long for a buyer's name
 const BIG_JUMP = 2.5;
 
 export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -65,8 +67,8 @@ export function replyKind(text) {
 }
 
 /** True when "sold" was said but the buyer or price may still be coming. */
-export function saleMayContinue(text, settings) {
-  const tokens = tokenize(text);
+export function saleMayContinue(text, settings, lang = 'en') {
+  const tokens = tokenize(toEnglish(text, lang));
   const sale = saleAt(tokens);
   if (!sale) return false;
   const tail = scan(tokens.slice(sale.after), readNames(settings.buyers));
@@ -157,12 +159,12 @@ function details(tokens, settings, loose = false) {
  * it must have the same numbers and keep every name already heard. While a sale is being checked,
  * only the first guess is used, so a less likely guess can never become a "yes" or change a sale.
  */
-export function chooseGuess(guesses, state) {
+export function chooseGuess(guesses, state, lang = 'en') {
   const first = guesses[0] ?? '';
   if (state.lot && state.lot.phase !== 'open') return first;
   const { settings } = state;
   const read = (text) => {
-    const tokens = tokenize(text.replace(ASKING, ' ').replace(GOING, ' '));
+    const tokens = tokenize(toEnglish(text, lang).replace(ASKING, ' ').replace(GOING, ' '));
     const { found } = details(tokens, settings, !state.lot);
     const buyers = scan(tokens, readNames(settings.buyers)).filter((x) => x.type === 'buyer').map((x) => x.value);
     // Before a lot opens, names belong to the farmer. After that, they are buyers.
@@ -185,13 +187,13 @@ export function chooseGuess(guesses, state) {
 }
 
 /** What a name was heard as, from "300 rupees, Selvi". Returns spellings that are safe to learn. */
-export function learnSpellings(name, guesses, settings, key) {
+export function learnSpellings(name, guesses, settings, key, lang = 'en') {
   const others = ['buyers', 'farmers', 'products'].flatMap((k) =>
     readNames(settings[k]).filter((n) => !(k === key && n.name === name)));
   const blocked = new Set([...SOLD, ...YES, ...NO, ...LOT, ...LOOSE_LOT, ...Object.keys(UNITS)]);
   const learned = new Set();
   for (const guess of guesses) {
-    const words = tokenize(guess);
+    const words = tokenize(toEnglish(guess, lang));
     const last = words.findLastIndex((w) => isNum(w) || ['rupees', 'rupee', 'rs'].includes(w));
     const part = words.slice(last + 1);
     const text = part.join(' ');
@@ -215,14 +217,21 @@ const newLot = (number, now) => ({
   bids: [], log: [], call: null, jump: null, warning: null, phase: 'open', sale: null, openedAt: now,
 });
 
-/** Returns { state, say, saved }. The old state is never changed. */
-export function hear(old, text, now = Date.now()) {
+/**
+ * Returns { state, say, saved, hint }. The old state is never changed.
+ * lang: the language being spoken. first: Chrome's first guess, if a different one was used.
+ */
+export function hear(old, text, now = Date.now(), { lang = 'en', first = '' } = {}) {
   const state = copy(old);
-  const said = String(text).trim().slice(0, 600);
+  state.lang = Object.hasOwn(LANGUAGES, lang) ? lang : 'en';
+  const original = String(text).trim().slice(0, 600);
+  const said = toEnglish(original, state.lang);
+  const shown = first && first !== original ? `${original} (Chrome’s first guess: “${String(first).slice(0, 600)}”)` : original;
+  const r = (key, data) => reply(state.lang, key, data);
   const done = (say = null, extra = {}) => ({ state, say, ...extra });
   if (!said) return done();
   const { lot, settings } = state;
-  if (lot?.phase === 'check') return check(state, said, now);
+  if (lot?.phase === 'check') return check(state, said, now, shown);
   if (lot?.phase === 'nosale') return confirmNoSale(state, said, now);
 
   const spoken = said.replace(ASKING, ' ').replace(GOING, ' ');
@@ -232,20 +241,20 @@ export function hear(old, text, now = Date.now()) {
 
   const opens = tokens.some((t, i) => LOT.has(t) && (isNum(tokens[i + 1]) || ['number', 'no', 'to', 'too', 'for', 'won'].includes(tokens[i + 1])))
     || / (next|new) (lot|lots|item|items|auction|action|option) /.test(joined);
-  if (opens) return openLot(state, tokens, said, now);
+  if (opens) return openLot(state, tokens, shown, now);
   if (!lot) {
     // The lot's details are enough to open it, even if "lot" was misheard.
     const { found } = details(tokens, settings, true);
     const asking = / how much | what (is|was|are|were) /.test(joined);
-    if (found.start || found.qty || (!asking && found.farmer && found.product)) return openLot(state, tokens, said, now);
-    if (!asking && found.number && tokens.length <= 4) return openLot(state, tokens, said, now);
+    if (found.start || found.qty || (!asking && found.farmer && found.product)) return openLot(state, tokens, shown, now);
+    if (!asking && found.number && tokens.length <= 4) return openLot(state, tokens, shown, now);
     if (asking) return answer(state, joined, tokens);
-    return done(null, { hint: 'No lot is open. Say “Next item”, then the farmer, product, quantity and starting price.' });
+    return done(null, { hint: r('hint') });
   }
 
   if (/ (no sale|unsold|not sold|pass this lot|cancel (this |the )?lot) /.test(joined)) {
     lot.phase = 'nosale';
-    return done(`Close lot ${lot.number} without a sale?`);
+    return done(r('noSale', { lot: lot.number }));
   }
   if (/ (undo|(cancel|remove) (the |that )?(last )?bid) /.test(joined)) {
     const last = highest(lot);
@@ -258,11 +267,11 @@ export function hear(old, text, now = Date.now()) {
   }
 
   const sale = saleAt(tokens);
-  takeBids(state, sale ? tokens.slice(0, sale.at) : tokens, said, now, Boolean(sale));
+  takeBids(state, sale ? tokens.slice(0, sale.at) : tokens, shown, now, Boolean(sale));
   if (!sale) return done();
 
   // Anything after "sold" can only describe this sale. A "yes" here comes before the read-back, so it never counts.
-  return startSale(state, tokens.slice(sale.after), said, now);
+  return startSale(state, tokens.slice(sale.after), shown, now);
 }
 
 function openLot(state, tokens, said, now) {
@@ -323,7 +332,10 @@ function takeBids(state, tokens, said, now, selling) {
       if (next && next.type !== 'number') {
         bid(lot, next, item.value, now);
         i++;
-      } else if (!next && !selling) lot.call = { price: item.value, at: now };
+      } else if (!next && !selling) {
+        lot.call = { price: item.value, at: now };
+        if (!lot.warning) lot.warning = `${money(item.value)}: waiting for the buyer’s name`;
+      }
     } else if (!priceFirst && item.type !== 'number' && next?.type === 'number') {
       bid(lot, item, next.value, now);
       i++;
@@ -336,8 +348,13 @@ function bid(lot, who, price, now) {
     lot.warning = text;
     note(lot, now, 'not counted', text);
   };
-  if (who.type === 'unclear') return warn(`${money(price)}: was that ${who.value.join(' or ')}?`);
-  if (who.type === 'word') return warn(`${money(price)}: “${who.value}” is not on the buyer list`);
+  if (who.type === 'unclear' || who.type === 'word') {
+    // Keep the price for a few seconds, so only the name has to be said again.
+    lot.call = { price, at: now };
+    return warn(who.type === 'unclear' ? `${money(price)}: was that ${who.value.join(' or ')}? Say the name again`
+      : `${money(price)}: “${who.value}” is not on the buyer list. Say the name again`);
+  }
+  lot.call = null;
   const buyer = who.value;
   const high = highest(lot);
   if (!(price > 0 && price <= MAX_PRICE)) return warn(`${buyer}: that price is not valid`);
@@ -362,6 +379,7 @@ function bid(lot, who, price, now) {
 
 function startSale(state, tail, said, now) {
   const { lot, settings } = state;
+  const r = (key, data) => reply(state.lang, key, data);
   const items = scan(tail, readNames(settings.buyers));
   const prices = [...new Set(items.filter((x) => x.type === 'number').map((x) => x.value))];
   const buyers = [...new Set(items.filter((x) => x.type === 'buyer').map((x) => x.value))];
@@ -378,18 +396,18 @@ function startSale(state, tail, said, now) {
   note(lot, now, 'sold', said);
 
   let issue = null;
-  if (prices.length > 1 || buyers.length > 1) issue = 'I heard more than one price or buyer. Please say the correct buyer and price.';
-  else if (oddName && !buyers.length) issue = 'I did not recognise the buyer. Who is the buyer?';
-  else if (!high) issue = 'I did not hear any bids. Please say the buyer and the price.';
-  else if (prices.length && prices[0] !== high.price) issue = `Check the price. The highest bid was ${money(high.price)}, but you said ${money(prices[0])}. What is the correct price?`;
-  else if (buyers.length && buyers[0] !== high.buyer) issue = `Check the buyer. The highest bid was from ${high.buyer}, but you said ${buyers[0]}. Who is the buyer?`;
+  if (prices.length > 1 || buyers.length > 1) issue = r('several');
+  else if (oddName && !buyers.length) issue = r('unknownBuyer');
+  else if (!high) issue = r('noBids');
+  else if (prices.length && prices[0] !== high.price) issue = r('checkPrice', { high: money(high.price), said: money(prices[0]) });
+  else if (buyers.length && buyers[0] !== high.buyer) issue = r('checkBuyer', { high: high.buyer, said: buyers[0] });
   // Both can be wrong at once. Each must be answered before anything can be saved.
   const needs = new Set();
   if (issue) {
     if (!high || prices.length > 1 || (prices.length && prices[0] !== high.price)) needs.add('price');
     if (!high || buyers.length > 1 || (oddName && !buyers.length) || (buyers.length && high && buyers[0] !== high.buyer)) needs.add('buyer');
     if (needs.has('price') && needs.has('buyer') && high) {
-      issue = `Check the sale. The highest bid was ${money(high.price)} from ${high.buyer}. Please say the correct buyer and price.`;
+      issue = r('checkSale', { price: money(high.price), buyer: high.buyer });
     }
     note(lot, now, 'check', issue);
   }
@@ -401,6 +419,7 @@ function startSale(state, tail, said, now) {
 
 function ask(state) {
   const { lot } = state;
+  const r = (key, data) => reply(state.lang, key, data);
   const { sale } = lot;
   const say = (text) => {
     lot.question = text;
@@ -408,40 +427,42 @@ function ask(state) {
   };
   if (sale.needs.length) {
     if (sale.issue) return say(sale.issue);
-    return say(sale.needs.includes('price') ? 'What is the correct price?' : 'Who is the correct buyer?');
+    return say(r(sale.needs.includes('price') ? 'askPrice' : 'askBuyer'));
   }
-  if (!sale.buyer) return say('Who is the buyer?');
-  if (!sale.price) return say('What is the price?');
-  if (!lot.farmer) return say('Who is the farmer?');
-  if (!lot.product) return say('What is being sold?');
-  if (!lot.qty) return say('How much is in this lot? For example, 40 crates.');
+  if (!sale.buyer) return say(r('needBuyer'));
+  if (!sale.price) return say(r('needPrice'));
+  if (!lot.farmer) return say(r('needFarmer'));
+  if (!lot.product) return say(r('needProduct'));
+  if (!lot.qty) return say(r('needQty'));
   const high = highest(lot);
   const differs = !high || high.price !== sale.price || high.buyer !== sale.buyer;
   const total = round2(lot.qty * sale.price);
-  return say(`Lot ${lot.number}. ${lot.farmer}, ${lot.qty} ${plural(lot.unit, lot.qty)} of ${lot.product.toLowerCase()}. `
-    + `Sold to ${sale.buyer} for ${money(sale.price)} per ${lot.unit}. Total ${money(total)}. `
-    + `${differs ? 'This is different from the highest bid I heard. ' : ''}Shall I save it?`);
+  return say(r('readBack', {
+    lot: lot.number, farmer: lot.farmer, product: lot.product, qty: lot.qty, unit: lot.unit, units: plural(lot.unit, lot.qty),
+    buyer: sale.buyer, price: money(sale.price), total: money(total), differs,
+  }));
 }
 
 const readyToSave = (lot) => !lot.sale.needs.length && lot.sale.buyer && lot.sale.price && lot.farmer && lot.product && lot.qty;
 
-function check(state, said, now) {
+function check(state, said, now, shown) {
   const { lot, settings } = state;
-  const reply = replyKind(said);
+  const r = (key, data) => reply(state.lang, key, data);
+  const answered = replyKind(said);
   const tokens = tokenize(said);
   const joined = ` ${tokens.join(' ')} `;
-  note(lot, now, 'heard', said);
+  note(lot, now, 'heard', shown);
 
   if (/ (cancel (the |this )?sale|reopen|re open|not sold|keep bidding|continue bidding) /.test(joined)) {
     lot.phase = 'open';
     lot.sale = null;
     lot.question = null;
     note(lot, now, 'correction', 'Sale cancelled. Bidding open again');
-    return { state, say: `Lot ${lot.number} is open again.` };
+    return { state, say: r('reopened', { lot: lot.number }) };
   }
-  if (reply === 'yes') return readyToSave(lot) ? save(state, now) : ask(state);
-  if (reply === 'no') {
-    lot.question = 'What should I change? Say the correct buyer, price, farmer or quantity.';
+  if (answered === 'yes') return readyToSave(lot) ? save(state, now) : ask(state);
+  if (answered === 'no') {
+    lot.question = r('change');
     return { state, say: lot.question };
   }
 
@@ -451,7 +472,7 @@ function check(state, said, now) {
   const buyers = [...new Set(items.filter((x) => x.type === 'buyer').map((x) => x.value))];
   // "Not Kumar, Selvi" names two people, so ask again instead of guessing.
   if (prices.length > 1 || buyers.length > 1) {
-    lot.question = 'I heard more than one. Please say only the correct one.';
+    lot.question = r('onlyOne');
     return { state, say: lot.question };
   }
   // A name on both lists is the buyer, unless "farmer" is said or only the farmer is missing.
@@ -487,7 +508,7 @@ function check(state, said, now) {
   }
   if (!changes.length) {
     const again = ask(state);
-    return { state: again.state, say: readyToSave(lot) ? 'Say yes to save, or say what to change.' : again.say };
+    return { state: again.state, say: readyToSave(lot) ? r('sayYes') : again.say };
   }
   sale.issue = null;
   note(lot, now, 'correction', changes.join(', '));
@@ -517,24 +538,25 @@ function save(state, now) {
   };
   state.sales.push(record);
   state.lot = null;
-  return { state, say: `Saved. Lot ${record.lot}, ${money(record.total)}. Farmer's payment ${money(record.farmerGets)}.`, saved: record };
+  return { state, say: reply(state.lang, 'saved', { lot: record.lot, total: money(record.total), farmerGets: money(record.farmerGets) }), saved: record };
 }
 
 function confirmNoSale(state, said, now) {
   const { lot } = state;
-  const reply = replyKind(said);
-  if (reply === 'yes') {
+  const r = (key) => reply(state.lang, key, { lot: lot.number });
+  const answered = replyKind(said);
+  if (answered === 'yes') {
     note(lot, now, 'saved', 'Closed without a sale');
     state.sales.push({
       lot: lot.number, sold: false, farmer: lot.farmer, product: lot.product, qty: lot.qty, unit: lot.unit, start: lot.start,
       bids: lot.bids, log: lot.log, at: now,
     });
     state.lot = null;
-    return { state, say: `Lot ${lot.number} is closed without a sale.` };
+    return { state, say: r('closed') };
   }
-  if (reply === 'no') {
+  if (answered === 'no') {
     lot.phase = 'open';
-    return { state, say: `Lot ${lot.number} is still open.` };
+    return { state, say: r('stillOpen') };
   }
   return { state, say: `Say yes to close lot ${lot.number} without a sale, or no to continue.` };
 }

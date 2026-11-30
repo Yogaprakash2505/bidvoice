@@ -1,8 +1,12 @@
 // The microphone, the spoken replies, and the order they happen in.
 import { chooseGuess, saleMayContinue } from './auction.js';
+import { LANGUAGES } from './languages.js';
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canListen = Boolean(Recognition);
+let lang = 'en';
+export const setLanguage = (next) => { lang = next; };
+export const getLanguage = () => lang;
 const SALE_WAIT = 1800; // after "sold", time to finish "... to Kumar for 380"
 
 /** Continuous speech recognition. It restarts itself, because Chrome stops it from time to time. */
@@ -20,7 +24,7 @@ export class Listener {
     const rec = new Recognition();
     this.rec = rec;
     let fatal = null;
-    rec.lang = 'en-IN';
+    rec.lang = LANGUAGES[lang].code;
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 5;
@@ -71,13 +75,23 @@ function voices() {
   });
 }
 
-async function speak(text, stillWanted) {
-  if (!window.speechSynthesis) return;
+async function speak(text, stillWanted, onSilent) {
+  // With no voice for this language, leave time to read the reply before listening again.
+  // Stop waiting as soon as the reply is no longer wanted, or the next bids would be held up.
+  const reading = async () => {
+    const until = Date.now() + 1500 + text.length * 45;
+    while (Date.now() < until && stillWanted()) await new Promise((resolve) => setTimeout(resolve, 100));
+  };
+  if (!window.speechSynthesis) return reading();
   speechSynthesis.cancel();
-  const english = (await voices()).filter((v) => v.lang.startsWith('en'));
-  const voice = english.find((v) => v.lang.replace('_', '-') === 'en-IN') ?? english[0];
-  if (!voice || !stillWanted()) return;
-  await new Promise((resolve) => {
+  const matching = (await voices()).filter((v) => v.lang.toLowerCase().startsWith(lang));
+  const voice = matching.find((v) => v.lang.replace('_', '-') === LANGUAGES[lang].code) ?? matching[0];
+  if (!stillWanted()) return undefined;
+  if (!voice) {
+    onSilent();
+    return reading();
+  }
+  return new Promise((resolve) => {
     const say = new SpeechSynthesisUtterance(text);
     say.voice = voice;
     say.lang = voice.lang;
@@ -109,6 +123,7 @@ export class Conversation {
     this.turn = 0; // changes whenever BidVoice replies, so anything heard earlier is dropped
     this.queue = Promise.resolve();
     this.pending = '';
+    this.first = ''; // Chrome's first guess for the same words
     this.listener = new Listener({
       onText: (text, final, guesses) => this.heard(text, final, guesses),
       onProblem: (kind) => {
@@ -133,6 +148,7 @@ export class Conversation {
     this.turn++;
     clearTimeout(this.timer);
     this.pending = '';
+    this.first = '';
     this.listener.stop();
     window.speechSynthesis?.cancel();
     this.onHearing('');
@@ -152,8 +168,9 @@ export class Conversation {
     }
     if (!text) return;
     const state = this.getState();
-    this.pending = `${this.pending} ${chooseGuess(guesses, state)}`.trim();
-    if (state.lot?.phase === 'open' && saleMayContinue(this.pending, state.settings)) this.waitForSale();
+    this.pending = `${this.pending} ${chooseGuess(guesses, state, lang)}`.trim();
+    this.first = `${this.first} ${guesses[0]}`.trim();
+    if (state.lot?.phase === 'open' && saleMayContinue(this.pending, state.settings, lang)) this.waitForSale();
     else this.flush();
   }
 
@@ -165,15 +182,17 @@ export class Conversation {
   flush() {
     clearTimeout(this.timer);
     const text = this.pending;
+    const { first } = this;
     this.pending = '';
-    if (text) this.submit(text);
+    this.first = '';
+    if (text) this.submit(text, first);
   }
 
   /** Handles one piece of speech or typed text. Pieces are handled one at a time, in order. */
-  submit(text) {
+  submit(text, first = '') {
     if (this.speaking) return this.queue; // an answer given during the read-back never counts
     const { turn } = this;
-    this.queue = this.queue.then(() => this.handle(text, turn)).catch((error) => {
+    this.queue = this.queue.then(() => this.handle(text, turn, first)).catch((error) => {
       console.error(error);
       this.stop();
       this.onProblem('server');
@@ -181,10 +200,10 @@ export class Conversation {
     return this.queue;
   }
 
-  async handle(text, turn) {
+  async handle(text, turn, first) {
     // Said before the latest reply, so it can't be an answer to it.
     if (turn !== this.turn) return;
-    const result = await this.send(text);
+    const result = await this.send(text, first);
     // Nothing to say, or the user pressed Stop while this was being handled.
     if (!result.say || turn !== this.turn) {
       this.onResult(result, text);
@@ -194,14 +213,16 @@ export class Conversation {
     const mine = ++this.turn;
     clearTimeout(this.timer);
     this.pending = '';
+    this.first = '';
     this.listener.stop();
     this.onHearing('');
     this.onResult(result, text);
     if (mine !== this.turn) return; // showing the result ended the conversation
     this.speaking = true;
     this.onStatus('speaking');
-    await speak(result.say, () => mine === this.turn);
+    await speak(result.say, () => mine === this.turn, () => this.onStatus('reading'));
     // Dictated text can arrive late, so text typed or dictated needs a longer gap than the microphone.
+    if (mine !== this.turn) return;
     await new Promise((resolve) => setTimeout(resolve, this.on ? 200 : 700));
     if (mine !== this.turn) return;
     this.speaking = false;

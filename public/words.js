@@ -1,3 +1,5 @@
+import { normalize } from './languages.js';
+
 // Turns recognised speech into numbers and known names. Built for how speech recognition really
 // writes auctions: "3:20" for 320, "3 20", "three twenty", "Kumar's", "selfie" for Selvi.
 
@@ -18,7 +20,7 @@ const isNum = (t) => typeof t === 'number';
 
 /** Lower-case words and numbers. Spoken numbers become digits. */
 export function tokenize(text) {
-  const clean = String(text).normalize('NFC').toLowerCase()
+  const clean = normalize(text).toLowerCase()
     .replace(/(\d),(?=\d{2,3}\b)/g, '$1')
     .replace(/\b(\d{1,2}):(\d{2})\b/g, '$1$2') // "3:20" is 320
     .replace(/['’]s\b/g, '')
@@ -160,7 +162,7 @@ export function nameAt(tokens, i, names) {
       const said = part.join(' ');
       const hits = [];
       for (const n of names) {
-        const forms = [n.name, ...n.also].map((f) => f.toLowerCase().replace(/['’]s\b/g, ''));
+        const forms = [n.name, ...n.also].map((f) => normalize(f).toLowerCase().replace(/['’]s\b/g, ''));
         if (exact) {
           if (forms.includes(said)) hits.push(n.name);
         } else if (!COMMON.has(said) && forms[0].split(' ').length === length && alike(said, forms[0])) hits.push(n.name);
@@ -175,7 +177,8 @@ export function nameAt(tokens, i, names) {
 function alike(said, form) {
   const [x, y] = [sound(said), sound(form)];
   if (x.length < 3 || y.length < 3) return false;
-  return x === y || (Math.min(x.length, y.length) >= 4 && x[0] === y[0] && edits(x, y) <= 1);
+  // Only the same sound counts: "Coomar" is Kumar, but "comma" is not.
+  return x === y;
 }
 
 // Words an auctioneer says often. They are never guessed to be someone's name.

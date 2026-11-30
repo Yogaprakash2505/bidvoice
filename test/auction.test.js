@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bill, checkSettings, chooseGuess, DEFAULTS, freshState, hear, highest, learnSpellings, replyKind, saleMayContinue } from '../public/auction.js';
+import { LANGUAGES, LINES, localWord, toEnglish } from '../public/languages.js';
 import { nameAt, readNames, soundAlikes, tokenize } from '../public/words.js';
 
 // Names that are easy to mishear, to keep the tests difficult.
@@ -87,7 +88,7 @@ test('asking for a price is not a bid, and old prices are forgotten', () => {
   a.say('Selvi 350');
   assert.deepEqual(a.high, ['Selvi', 350]);
   a.say('380');
-  a.say('Kumar', 6000);
+  a.say('Kumar', 9000);
   assert.deepEqual(a.high, ['Selvi', 350]);
 });
 
@@ -312,4 +313,81 @@ test('learns safe spellings only', () => {
   a.say(OPEN);
   a.say('300 and 50 Saudi');
   assert.deepEqual(a.high, ['Selvi', 350]);
+});
+
+test('"comma" is never taken as Kumar, and only the name has to be said again', () => {
+  const a = auction({ ...DEFAULTS });
+  a.say('next item Lakshmi tomatoes 40 boxes starting price 300 rupees');
+  a.say('300 and 20 rupees comma');
+  assert.equal(a.high, null);
+  assert.match(a.lot.warning, /“comma” is not on the buyer list. Say the name again/);
+  a.say('Kumar');
+  assert.deepEqual(a.high, ['Kumar', 320]);
+  for (const word of ['comma', 'coma', 'prior', 'divide', 'victim', 'tomorrow']) {
+    assert.equal(nameAt([word], 0, readNames(DEFAULTS.buyers)), null, word);
+  }
+});
+
+test("uses Chrome's own \"Kumar\" guess, and keeps its first guess in the record", () => {
+  const open = hear(freshState(), 'next item Lakshmi tomatoes 40 boxes starting price 300 rupees').state;
+  const guesses = ['300 and 20 rupees comma', '300 and 20 rupees Kumar'];
+  const chosen = chooseGuess(guesses, open);
+  assert.equal(chosen, guesses[1]);
+  const { state } = hear(open, chosen, Date.now(), { first: guesses[0] });
+  assert.equal(highest(state.lot).buyer, 'Kumar');
+  assert.ok(state.lot.log.some((l) => l.text.includes('first guess: “300 and 20 rupees comma”')));
+});
+
+for (const [lang, { label }] of Object.entries(LANGUAGES)) {
+  test(`a full sale in ${label}: wrong price caught, early yes ignored, then saved`, () => {
+    const L = LINES[lang];
+    const w = (name) => localWord(name, lang);
+    let state = freshState();
+    let now = 1_000_000;
+    const say = (text) => {
+      now += 1500;
+      const r = hear(state, text, now, { lang });
+      state = r.state;
+      return r;
+    };
+    say(L.open(w('Lakshmi'), w('Tomatoes'), 40, 300));
+    const { farmer, product, qty, unit, start } = state.lot;
+    assert.deepEqual([farmer, product, qty, unit, start], ['Lakshmi', 'Tomatoes', 40, 'box', 300]);
+    // Two bids with no pause between them, as in fast speech.
+    say(`${L.bid(320, w('Kumar'))} ${L.bid(350, w('Priya'))}`);
+    say(L.bid(380, w('Kumar')));
+    assert.deepEqual(state.lot.bids.map((b) => [b.buyer, b.price]), [['Kumar', 320], ['Priya', 350], ['Kumar', 380]]);
+    assert.equal(saleMayContinue(L.close(w('Kumar'), 350), DEFAULTS, lang), false);
+
+    const asked = say(`${L.close(w('Kumar'), 350)} ${L.yes}`).say;
+    assert.match(asked, /₹380.*₹350/);
+    say(L.yes);
+    assert.equal(state.sales.length, 0);
+    assert.match(say(L.fix(380)).say, /₹15,200/);
+    assert.equal(state.sales.length, 0);
+    const { saved } = say(L.yes);
+    assert.deepEqual([saved.buyer, saved.price, saved.total, saved.farmerGets], ['Kumar', 380, 15200, 14512]);
+    if (lang !== 'en') assert.ok(saved.log.some((l) => l.text.includes(w('Kumar'))), 'the record keeps the original words');
+  });
+}
+
+test('reads spoken numbers in each language', () => {
+  const cases = [
+    ['ta', 'முந்நூற்றி இருபது', '320'], ['ta', 'ஆயிரத்து ஐநூறு', '1500'], ['ta', 'நாற்பது பெட்டி', '40 boxes'],
+    ['hi', 'तीन सौ बीस', '320'], ['hi', '3 सौ 20', '320'], ['hi', 'एक हज़ार पाँच सौ', '1500'],
+    ['ml', 'മുന്നൂറ്റി ഇരുപത്', '320'], ['te', 'మూడు వందల ఇరవై', '320'], ['te', 'నూట యాభై', '150'],
+    ['kn', 'ಮುನ್ನೂರ ಇಪ್ಪತ್ತು', '320'], ['kn', 'ಸಾವಿರದ ಐನೂರು', '1500'],
+    ['hi', '३२० रुपये', '320 rupees'], ['ta', '3 பெட்டி', '3 boxes'],
+  ];
+  for (const [lang, text, expected] of cases) assert.equal(toEnglish(text, lang), expected, text);
+});
+
+test('"do not save" is never a yes', () => {
+  const cases = { en: 'do not save it', ta: 'சேமிக்க வேண்டாம்', hi: 'सेव मत करो', ml: 'സേവ് ചെയ്യണ്ട', te: 'సేవ్ చేయవద్దు', kn: 'ಸೇವ್ ಮಾಡಬೇಡಿ' };
+  for (const [lang, text] of Object.entries(cases)) assert.notEqual(replyKind(toEnglish(text, lang)), 'yes', text);
+  for (const text of ['सही नहीं है', 'हाँ मत करो']) assert.notEqual(replyKind(toEnglish(text, 'hi')), 'yes', text);
+});
+
+test('learns how a name is written in another language', () => {
+  assert.deepEqual(learnSpellings('Kumar', ['300 ரூபாய் குமாரு', '300 ரூபாய் குமார்', '300 ரூபாய் பிரியா'], DEFAULTS, 'buyers', 'ta'), ['குமாரு']);
 });

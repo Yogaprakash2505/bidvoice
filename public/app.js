@@ -1,10 +1,13 @@
 import { freshState, hear, learnSpellings, money } from './auction.js';
+import { LANGUAGES, LINES, localWord } from './languages.js';
 import { drawBoard, drawSale, el } from './view.js';
-import { Conversation, Listener, canListen } from './voice.js';
+import { Conversation, Listener, canListen, getLanguage, setLanguage } from './voice.js';
 import { readNames, soundAlikes } from './words.js';
 
 const $ = (id) => document.getElementById(id);
-const STATUS = { off: '', listening: 'Listening', speaking: 'BidVoice is speaking. Wait for it to finish.' };
+const STATUS = { off: '', listening: 'Listening', speaking: 'BidVoice is speaking. Wait for it to finish.',
+  reading: 'This device has no voice for this language. Read the reply, then wait for “Listening”.' };
+const busy = (status) => status === 'speaking' || status === 'reading';
 const PROBLEMS = {
   mic: 'The microphone could not be used. Allow it in your browser settings, then try again. You can also type below.',
   network: 'Speech recognition could not connect. Check your internet connection, then start again. You can also type below.',
@@ -31,7 +34,7 @@ async function request(url, body) {
 /** What the open lot would look like if the words heard so far turn out to be final. */
 function preview(current, text) {
   if (!text || current.lot?.phase !== 'open') return null;
-  const { state: next } = hear(current, text);
+  const { state: next } = hear(current, text, Date.now(), { lang: getLanguage() });
   return next.lot?.number === current.lot.number ? next.lot : null;
 }
 
@@ -42,7 +45,7 @@ function drawAuction(heard = '') {
 }
 
 const live = new Conversation({
-  send: (text) => request('/api/hear', { text }),
+  send: (text, first) => request('/api/hear', { text, first, lang: getLanguage() }),
   getState: () => state,
   onResult(result, text) {
     state = result.state;
@@ -57,7 +60,7 @@ const live = new Conversation({
   },
   onStatus(status) {
     $('status').textContent = STATUS[status];
-    $('text').readOnly = status === 'speaking';
+    $('text').readOnly = busy(status);
     $('mic').textContent = live.on ? 'Stop listening' : 'Start listening';
     $('mic').classList.toggle('on', live.on);
   },
@@ -138,6 +141,8 @@ const START = [300, 450, 200, 620, 150, 380, 270, 540, 410, 230];
 const STEP = [20, 30, 25, 40, 10, 50, 20, 30, 15, 35];
 
 function makeScripts(settings) {
+  const say = LINES[getLanguage()];
+  const local = (name) => localWord(name, getLanguage());
   const names = (key) => readNames(settings[key]).map((n) => n.name);
   const [buyers, farmers, products] = ['buyers', 'farmers', 'products'].map(names);
   return Array.from({ length: AUCTIONS }, (_, i) => {
@@ -150,9 +155,9 @@ function makeScripts(settings) {
     return {
       lot: i + 1, farmer, product, qty: QTY[i], start: START[i], bids, buyer: last.buyer, price: last.price,
       lines: [
-        `Next item. ${farmer}, ${product.toLowerCase()}, ${QTY[i]} boxes, starting price ${START[i]} rupees.`,
-        ...bids.map((b) => `${b.price} rupees, ${b.buyer}.`),
-        `Winner is ${last.buyer}, ${last.price} rupees.`,
+        say.open(local(farmer), local(product), QTY[i], START[i]),
+        ...bids.map((b) => say.bid(b.price, local(b.buyer))),
+        say.close(local(last.buyer), last.price),
       ],
     };
   });
@@ -161,7 +166,7 @@ function makeScripts(settings) {
 const trial = { flow: false, state: null, scripts: [], results: [], now: null };
 
 const rehearsal = new Conversation({
-  send: async (text) => hear(trial.state, text),
+  send: async (text, first) => hear(trial.state, text, Date.now(), { lang: getLanguage(), first }),
   getState: () => trial.state,
   onResult(result, text) {
     const { now } = trial;
@@ -184,7 +189,7 @@ const rehearsal = new Conversation({
   },
   onStatus(status) {
     $('practice-status').textContent = status === 'off' && trial.flow ? 'Ready for Wispr Flow' : STATUS[status];
-    $('practice-box').readOnly = status === 'speaking';
+    $('practice-box').readOnly = busy(status);
   },
   onProblem(kind) {
     problem(`${PROBLEMS[kind] ?? PROBLEMS.network} The voice check has stopped, so start it again.`);
@@ -235,7 +240,7 @@ function showResults() {
   const unfinished = results.filter((r) => !r.saved).length;
   const bids = results.reduce((sum, r) => sum + r.bidsRight, 0);
   const rows = [
-    ['Voice input', trial.flow ? 'Wispr Flow' : 'Chrome'],
+    ['Voice input', `${trial.flow ? 'Wispr Flow' : 'Chrome'}, ${LANGUAGES[getLanguage()].label}`],
     ['Right price and buyer at the first read-back', `${right} of ${AUCTIONS}`],
     ['Wrong sales saved', String(wrong)],
     ['Auctions not finished', String(unfinished)],
@@ -345,7 +350,7 @@ function showTeachStep() {
   const step = teaching.steps[teaching.at];
   if (!step) return finishTeaching();
   $('teach-status').textContent = `${teaching.at + 1} of ${teaching.steps.length}. Say this line, then wait for the next one:`;
-  $('teach-line').textContent = `300 rupees, ${step.name}`;
+  $('teach-line').textContent = LINES[getLanguage()].teach(localWord(step.name, getLanguage()));
   return undefined;
 }
 
@@ -356,7 +361,7 @@ const teacher = new Listener({
     if (!final || !text) return;
     const { key, name } = teaching.steps[teaching.at];
     // Chrome's first two guesses only. Later guesses are too unreliable to learn from.
-    for (const spelling of learnSpellings(name, guesses.slice(0, 2), state.settings, key)) {
+    for (const spelling of learnSpellings(name, guesses.slice(0, 2), state.settings, key, getLanguage())) {
       teaching.learned.set(spelling, [...(teaching.learned.get(spelling) ?? []), `${key}/${name}`]);
     }
     teaching.at++;
@@ -422,6 +427,38 @@ $('teach').addEventListener('click', () => {
   teacher.start();
   showTeachStep();
 });
+
+// ---- Language ----
+
+function chooseLanguage(lang) {
+  const next = Object.hasOwn(LANGUAGES, lang) ? lang : 'en';
+  // Anything being heard belongs to the old language.
+  live.stop();
+  if (trial.now) closeTrial();
+  if (teaching.steps) stopTeaching();
+  setLanguage(next);
+  $('language').value = next;
+  const say = LINES[next];
+  const local = (name) => localWord(name, next);
+  const lines = {
+    'say-open': say.open(local('Lakshmi'), local('Tomatoes'), 40, 300), 'say-bid': say.bid(320, local('Kumar')),
+    'say-close': say.close(local('Kumar'), 320), 'say-fix': say.fix(380), 'say-yes': say.yes,
+  };
+  for (const [id, line] of Object.entries(lines)) {
+    $(id).textContent = `“${line}”`;
+    $(id).lang = next;
+  }
+  for (const id of ['say', 'heard', 'practice-say', 'practice-heard', 'script', 'teach-line']) $(id).lang = next;
+  try { localStorage.setItem('bidvoice-language', next); } catch { /* storage is blocked */ }
+}
+
+for (const [value, { label }] of Object.entries(LANGUAGES)) {
+  $('language').append(Object.assign(document.createElement('option'), { value, textContent: label, lang: value }));
+}
+$('language').addEventListener('change', () => chooseLanguage($('language').value));
+let savedLanguage = 'en';
+try { savedLanguage = localStorage.getItem('bidvoice-language') ?? 'en'; } catch { /* storage is blocked */ }
+chooseLanguage(savedLanguage);
 
 // ---- Sections ----
 
