@@ -1,4 +1,5 @@
 import { highest, money, plural } from './auction.js';
+import { knownProduct, PRODUCTS } from './plan.js';
 
 export function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -7,11 +8,15 @@ export function el(tag, className, ...children) {
   return node;
 }
 
-const PICTURES = { tomatoes: 'tomatoes', onions: 'onions', potatoes: 'potatoes' };
+/** The picture for a product. Anything without its own picture gets a plain box. */
+export function pictureFor(product) {
+  const { name } = knownProduct((product ?? '').trim());
+  return `/img/${Object.hasOwn(PRODUCTS, name) ? name.toLowerCase() : 'goods'}.svg`;
+}
 
 function picture(product) {
   const img = el('img', 'produce');
-  img.src = `/img/${PICTURES[product?.toLowerCase()] ?? 'crate'}.svg`;
+  img.src = pictureFor(product);
   img.alt = '';
   return img;
 }
@@ -25,7 +30,7 @@ export function drawBoard(board, state, heardLot = null) {
   const last = state.sales.at(-1);
   if (!lot) {
     const parts = [picture(last?.product), el('p', 'lot-line', last ? `Lot ${last.lot} ${last.sold ? 'sold' : 'closed without a sale'}` : 'Ready for the first lot')];
-    if (!last) parts.push(el('p', 'facts', 'Start listening, then introduce the first item.'));
+    if (!last) parts.push(el('p', 'facts', state.plan?.length ? 'Start the next auction above, or introduce an item by voice.' : 'Introduce an item by voice, or enter its details in Add auction.'));
     if (last?.sold) {
       parts.push(el('p', 'price', money(last.price)), el('p', 'buyer', last.buyer),
         el('p', 'facts', `${last.farmer}, ${quantity(last)} of ${last.product.toLowerCase()}, total ${money(last.total)}`));
@@ -63,6 +68,27 @@ export function drawBoard(board, state, heardLot = null) {
     lot.phase === 'nosale' && el('p', 'checking', 'Close without a sale?'),
     ladder,
   ].filter(Boolean));
+}
+
+/** One prepared auction. canStart is false while another lot is open. */
+export function drawPlanned(item, canStart, { start, edit, remove }) {
+  const button = (className, label, action) => {
+    const b = el('button', className, label);
+    b.type = 'button';
+    b.setAttribute('aria-label', `${label}: ${item.product}, ${item.farmer}`);
+    b.addEventListener('click', () => action(item));
+    return b;
+  };
+  const go = button('', 'Start', start);
+  go.disabled = !canStart;
+  const li = el('li', '', picture(item.product),
+    el('div', 'plan-about',
+      el('strong', '', item.product),
+      el('span', '', `${item.farmer}, ${quantity(item)}`),
+      el('span', 'plan-price', `${money(item.start)} per ${item.unit}`)),
+    el('div', 'plan-buttons', go, button('plain', 'Edit', edit), button('plain danger', 'Delete', remove)));
+  li.dataset.id = item.id;
+  return li;
 }
 
 /** Shows how far the current sale has got. */

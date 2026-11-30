@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkSettings, freshState, hear } from './public/auction.js';
+import { removeItem, saveItem, startItem } from './public/plan.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, 'public');
@@ -12,7 +14,8 @@ const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 export class Store {
   constructor(file = null) {
     this.file = file;
-    this.state = file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : freshState();
+    // Files saved by an older version have no list of prepared auctions.
+    this.state = file && fs.existsSync(file) ? { ...freshState(), ...JSON.parse(fs.readFileSync(file, 'utf8')) } : freshState();
   }
 
   /** The new state is used only after it has been saved. */
@@ -43,7 +46,20 @@ export function createApp(store) {
   const screens = new Set();
   const event = () => `data: ${JSON.stringify(store.state)}\n\n`;
 
+  const use = (result) => {
+    if (result.error) return [400, { error: result.error }];
+    store.set(result.state);
+    return [200, { state: store.state, item: result.item }];
+  };
+
   const actions = {
+    '/api/plan/save': (body) => {
+      // An unknown id means the auction was started or deleted on another screen.
+      if (body?.id && !store.state.plan.some((p) => p.id === body.id)) return [400, { error: 'That auction is no longer in the list.' }];
+      return use(saveItem(store.state, body, body?.id || randomUUID()));
+    },
+    '/api/plan/delete': (body) => use(removeItem(store.state, body?.id)),
+    '/api/plan/start': (body) => use(startItem(store.state, body?.id)),
     '/api/hear': (body) => {
       if (typeof body?.text !== 'string' || !body.text.trim() || body.text.length > 600) return [400, { error: 'Invalid text' }];
       const result = hear(store.state, body.text, Date.now(), { lang: String(body.lang ?? 'en'), first: typeof body.first === 'string' ? body.first : '' });
@@ -58,7 +74,7 @@ export function createApp(store) {
       return [200, { state: store.state }];
     },
     '/api/clear': () => {
-      store.set(freshState(store.state.settings));
+      store.set({ ...freshState(store.state.settings), plan: store.state.plan });
       return [200, { state: store.state }];
     },
   };

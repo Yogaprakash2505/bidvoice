@@ -14,7 +14,8 @@
     <a class="brand" href="#story"><img src="icon.svg" alt="" width="36" height="36"><h1>BidVoice</h1></a>
     <nav aria-label="Sections">
       <button type="button" data-view="story">Story</button>
-      <button type="button" data-view="auction">Auction</button>
+      <button type="button" data-view="create">Add auction</button>
+      <button type="button" data-view="auction">Live</button>
       <button type="button" data-view="sales">Sales</button>
       <button type="button" data-view="practice">Voice check</button>
       <button type="button" data-view="setup">Setup</button>
@@ -31,7 +32,7 @@
           <h2>Every bid is spoken. Every sale is checked.</h2>
           <p>BidVoice turns a live market auction into a clear record for the farmer and the buyer.</p>
           <div class="actions">
-            <a class="button gold" href="#auction">Start an auction</a>
+            <a class="button gold" href="#create">Create an auction</a>
             <a class="button clear" href="#chapter-1" data-scroll>Follow Lakshmi’s morning</a>
           </div>
         </div>
@@ -90,7 +91,7 @@
           <p class="time">6:15 am</p>
           <h2>One sale. Clear records.</h2>
           <p>Lakshmi’s statement and Kumar’s bill come from the same saved sale. The auction record also shows the mistake and the correction.</p>
-          <a class="button" href="#auction">Run your own auction</a>
+          <a class="button" href="#create">Create your own auction</a>
           <p class="small">This is a made-up story with example charges. Real charges depend on each market.</p>
         </div>
       </article>
@@ -105,7 +106,59 @@
       </div>
     </section>
 
+    <section id="create" class="page" hidden>
+      <div class="head"><div>
+        <h2>Add auction</h2>
+        <p>Enter the details before bidding starts. You can prepare several auctions and start them one at a time.</p>
+      </div></div>
+      <div class="create-grid">
+        <form id="plan-form" class="panel">
+          <h3 id="plan-title">New auction</h3>
+          <div class="pair">
+            <label>Product<input name="product" list="product-list" maxlength="40" autocomplete="off" required placeholder="Example: Mangoes"></label>
+            <label>Farmer<input name="farmer" list="farmer-list" maxlength="40" autocomplete="off" required placeholder="Example: Ravi"></label>
+          </div>
+          <datalist id="product-list"></datalist>
+          <datalist id="farmer-list"></datalist>
+          <div class="trio">
+            <label>Quantity<input name="qty" type="number" inputmode="decimal" min="0.01" max="100000" step="0.01" required placeholder="30"></label>
+            <label>Unit<select name="unit" id="plan-unit"></select></label>
+            <label><span id="plan-price-label">Starting price (₹ per box)</span><input name="start" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="500"></label>
+          </div>
+          <details class="help">
+            <summary>Add other names for this product (optional)</summary>
+            <label>Other names, with commas between them<input name="also" maxlength="300" autocomplete="off" placeholder="Example: pitaya, டிராகன் பழம்"></label>
+            <p class="small">Add its name in other languages, or words Chrome often hears instead. Common products already have translations.</p>
+          </details>
+          <p id="plan-error" class="form-error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="submit" id="plan-save">Save auction</button>
+            <button type="button" id="plan-cancel" class="plain" hidden>Cancel</button>
+          </div>
+          <p id="plan-done" class="status" role="status"></p>
+        </form>
+        <div class="preview" aria-live="off">
+          <img id="preview-picture" src="img/goods.svg" alt="" width="300" height="240">
+          <p id="preview-name" class="preview-name"></p>
+          <p id="preview-facts"></p>
+          <p id="preview-price" class="preview-price"></p>
+          <p id="preview-total"></p>
+        </div>
+      </div>
+      <div class="plan-head">
+        <h3>Ready to start <span id="plan-count"></span></h3>
+        <p id="plan-blocked" class="small" hidden></p>
+      </div>
+      <p id="plan-empty" class="plan-empty">No auctions here yet. Save one above, and it will appear here.</p>
+      <ul id="plan-list" class="plan-list"></ul>
+    </section>
+
     <section id="auction" class="page" hidden>
+      <div id="up-next" class="up-next" hidden>
+        <img id="up-next-picture" src="img/goods.svg" alt="" width="75" height="60">
+        <p id="up-next-text"></p>
+        <button type="button" id="up-next-start" class="button gold">Start this auction</button>
+      </div>
       <ol id="steps" class="steps" aria-label="Auction progress">
         <li data-step="open">Open</li>
         <li data-step="bids">Take bids</li>
@@ -154,7 +207,7 @@
       <div id="no-sales" class="empty">
         <img src="img/crate.svg" alt="" width="210" height="140">
         <p>No sales yet. Sales appear here after you say “Yes”.</p>
-        <a class="button" href="#auction">Start an auction</a>
+        <a class="button" href="#create">Create an auction</a>
       </div>
       <div id="sale-list"></div>
       <button type="button" id="clear" class="plain danger">Delete all sales and the open lot</button>

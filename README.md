@@ -16,12 +16,18 @@ You need Docker with Docker Compose. No API keys or `.env` file are needed.
 docker compose up --build
 ```
 
-Open **http://localhost:3000 in Google Chrome**, read the market story or go straight to **Auction**. Select **Start listening** and allow the microphone. Select **Open the big screen** (`/board`) for a live board.
+Open **http://localhost:3000 in Google Chrome**, read the market story or go straight to **Add auction** or **Live**. Select **Start listening** and allow the microphone. Select **Open the big screen** (`/board`) for a live board.
 
 - Built-in voice input normally needs internet access, because the browser's speech service does the recognition.
 - Browsers allow the microphone only on `localhost` or HTTPS.
 - If port 3000 is busy, copy `.env.example` to `.env` and change `PORT`.
 - Without Docker (Node.js 22 or newer): run `npm start`. There is nothing to install.
+
+## Add auctions
+
+Use **Add auction** to enter any product, the farmer, quantity, unit and starting price. You can prepare up to 100 auctions. Select **Start** when you are ready, then call the bids by voice. You can edit or delete an auction before it starts. Only one lot can be open at a time. The **Live** page shows the next auction. You can also introduce an item by voice without adding it first. This does not use up an auction in the list.
+
+When you save an auction, its product and farmer are added to the names BidVoice listens for. Twelve common products have pictures and translations in all six languages. Other products use a plain box picture, and you can add their names in other languages. These translations need to be checked by fluent speakers.
 
 ## Try this
 
@@ -79,6 +85,7 @@ While someone is still speaking, the auction screen shows what it thinks it is h
 | Words and numbers in six languages | `public/languages.js` |
 | Replies in six languages | `public/replies.js` |
 | Bids, sale checks, corrections and bills | `public/auction.js` |
+| Preparing, editing and starting auctions | `public/plan.js` |
 | Listening, speaking and their order | `public/voice.js` |
 | Original pictures and icons, drawn for this project | `public/img/` |
 | Layouts for desktop, tablet and phone | `public/style.css` |
@@ -90,7 +97,7 @@ The app uses rules and has no AI model or package dependencies. Data is saved in
 
 ## Testing so far
 
-Run the automated tests with `npm test`. They cover bids, recognition mistakes, sale checks, early "Yes" answers, corrections, bills, live updates and restarts. Some use text that Chrome's real speech recognition wrote for our recordings, such as "300 and 20" for 320. The GitHub workflow is set up to run these tests, start the app with Docker Compose, save a sale and check that it survives a restart.
+Run the automated tests with `npm test`. They cover bids, adding auctions, recognition mistakes, sale checks, early "Yes" answers, corrections, bills, live updates and restarts. Some use text that Chrome's real speech recognition wrote for our recordings, such as "300 and 20" for 320. The GitHub workflow is set up to run these tests, start the app with Docker Compose, save a sale and check that it survives a restart.
 
 **Real Chrome speech recognition, English, computer voices:** we played generated audio into Chrome's real speech recognition. The microphone was blocked. We tested 8 bids at 2 speeds with 2 voices, so there were 32 tests:
 
@@ -120,7 +127,7 @@ BidVoice has **not been tested in a real market**.
 
 ## Privacy and limits
 
-- BidVoice does not record or store audio, but the browser's speech service or Wispr Flow may process it. **Recognised text, names, bids and sales are saved**, unencrypted, until they are deleted in the app.
+- BidVoice does not record or store audio, but the browser's speech service or Wispr Flow may process it. **Recognised text, names, prepared auctions, bids and sales are saved**, unencrypted, until they are deleted in the app.
 - This is a single-auction prototype **with no login**. Anyone who can open it can view, change or delete its data. Use made-up names, and do not put it on a public server.
 - It is designed for one auctioneer with a close microphone. English has been tested with real speech recognition only in small tests. The other five languages have not been tested with speech. Fast speech is not reliable yet. Real markets would need tests with local speakers, better microphones and noise.
 - Names that sound alike can be mixed up. **Setup** warns about some similar names.

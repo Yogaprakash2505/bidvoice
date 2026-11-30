@@ -5,8 +5,8 @@ import { reply } from './replies.js';
 import { COMMON, LOOSE_LOT, LOT, UNITS, nameAt, readNames, tokenize } from './words.js';
 
 const isNum = (t) => typeof t === 'number';
-const MAX_PRICE = 1_000_000;
-const MAX_QTY = 100_000;
+export const MAX_PRICE = 1_000_000;
+export const MAX_QTY = 100_000;
 const CALL_LASTS = 8000; // a price on its own waits this long for a buyer's name
 const BIG_JUMP = 2.5;
 
@@ -23,7 +23,7 @@ export const DEFAULTS = {
   handling: 2,
 };
 
-export const freshState = (settings = DEFAULTS) => ({ settings: { ...settings }, lot: null, sales: [] });
+export const freshState = (settings = DEFAULTS) => ({ settings: { ...settings }, lot: null, sales: [], plan: [] });
 
 /** Returns clean settings, or null if something is not valid. */
 export function checkSettings(s) {
@@ -207,12 +207,12 @@ export function learnSpellings(name, guesses, settings, key, lang = 'en') {
 // ---- The auction ----
 
 const copy = (x) => JSON.parse(JSON.stringify(x));
-const note = (lot, now, kind, text) => {
+export const note = (lot, now, kind, text) => {
   lot.log.push({ at: now, kind, text });
   if (lot.log.length > 400) lot.log.splice(1, 1);
 };
 
-const newLot = (number, now) => ({
+export const newLot = (number, now) => ({
   number, farmer: null, product: null, qty: null, unit: null, start: null,
   bids: [], log: [], call: null, jump: null, warning: null, phase: 'open', sale: null, openedAt: now,
 });

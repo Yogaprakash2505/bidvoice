@@ -1,6 +1,7 @@
-import { freshState, hear, learnSpellings, money } from './auction.js';
+import { freshState, hear, learnSpellings, money, plural, round2 } from './auction.js';
 import { LANGUAGES, LINES, localWord } from './languages.js';
-import { drawBoard, drawSale, drawSteps, el } from './view.js';
+import { checkItem, knownProduct, PRODUCTS, UNIT_CHOICES } from './plan.js';
+import { drawBoard, drawPlanned, drawSale, drawSteps, el, pictureFor, quantity } from './view.js';
 import { Conversation, Listener, canListen, getLanguage, setLanguage } from './voice.js';
 import { readNames, soundAlikes } from './words.js';
 
@@ -16,7 +17,7 @@ const PROBLEMS = {
 };
 
 let state = freshState();
-const VIEWS = ['story', 'auction', 'sales', 'practice', 'setup'];
+const VIEWS = ['story', 'create', 'auction', 'sales', 'practice', 'setup'];
 let view = null;
 
 function problem(text) {
@@ -44,6 +45,7 @@ function preview(current, text) {
 function drawAuction(heard = '') {
   drawBoard($('board'), state, preview(state, heard));
   drawSteps($('steps'), state);
+  drawUpNext();
 }
 
 const live = new Conversation({
@@ -55,6 +57,7 @@ const live = new Conversation({
     if (result.say ?? result.hint) $('say').textContent = result.say ?? result.hint;
     drawAuction();
     if (result.saved || !state.lot) drawSales(result.saved?.lot);
+    drawPlan();
   },
   onHearing(text) {
     if (text) $('heard').textContent = `${text}…`;
@@ -103,6 +106,136 @@ function sendDictation(box) {
 }
 sendDictation($('text'));
 sendDictation($('practice-box'));
+
+// ---- Add auction ----
+
+const planForm = $('plan-form');
+const field = (name) => planForm.elements[name];
+let editing = null; // the id of the auction being changed
+let saving = false;
+
+function drawUpNext() {
+  const item = state.lot ? null : state.plan[0];
+  $('up-next').hidden = !item;
+  if (!item) return;
+  $('up-next-picture').src = pictureFor(item.product);
+  $('up-next-text').replaceChildren(el('strong', '', `Up next: ${item.product}`), el('span', '', `${item.farmer}, ${quantity(item)}, from ${money(item.start)} per ${item.unit}`));
+}
+
+function drawPreview() {
+  const unit = field('unit').value;
+  const product = field('product').value.trim();
+  const qty = Number(field('qty').value);
+  const start = Number(field('start').value);
+  $('plan-price-label').textContent = `Starting price (₹ per ${unit})`;
+  $('preview-picture').src = pictureFor(product);
+  $('preview-name').textContent = knownProduct(product).name || 'Your product';
+  $('preview-facts').textContent = [field('farmer').value.trim() || 'Farmer', qty > 0 ? `${qty} ${plural(unit, qty)}` : 'quantity'].join(', ');
+  $('preview-price').replaceChildren(start > 0 ? money(start) : '₹0', el('span', '', ` per ${unit}`));
+  $('preview-total').textContent = qty > 0 && start > 0 ? `Total at the starting price: ${money(round2(qty * start))}` : 'Add the quantity and price to see the total.';
+}
+
+function drawPlan() {
+  const { plan, lot } = state;
+  $('plan-count').textContent = plan.length ? `(${plan.length})` : '';
+  $('plan-empty').hidden = plan.length > 0;
+  $('plan-blocked').hidden = !lot || !plan.length;
+  $('plan-blocked').textContent = lot ? `Finish lot ${lot.number} before starting another auction.` : '';
+  $('plan-list').replaceChildren(...plan.map((item) => drawPlanned(item, !lot, { start: startPlanned, edit: editPlanned, remove: deletePlanned })));
+  const options = (id, names) => $(id).replaceChildren(...[...new Set(names)].map((value) => Object.assign(document.createElement('option'), { value })));
+  options('product-list', [...Object.keys(PRODUCTS), ...readNames(state.settings.products).map((n) => n.name)]);
+  options('farmer-list', readNames(state.settings.farmers).map((n) => n.name));
+}
+
+function resetPlanForm() {
+  editing = null;
+  planForm.reset();
+  planForm.querySelector('details').open = false;
+  $('plan-title').textContent = 'New auction';
+  $('plan-save').textContent = 'Save auction';
+  $('plan-cancel').hidden = true;
+  planError();
+  drawPreview();
+}
+
+function planError(text) {
+  $('plan-error').hidden = !text;
+  $('plan-error').textContent = text ?? '';
+}
+
+/** Sends one change. Returns false, with a message on screen, if it could not be made. */
+async function changePlan(url, body) {
+  if (saving) return false;
+  saving = true;
+  try {
+    ({ state } = await request(url, body));
+    drawAll();
+    return true;
+  } catch (error) {
+    // The list may have changed on another screen.
+    await refresh().catch(() => {});
+    problem(error.shown ?? PROBLEMS.server);
+    return false;
+  } finally {
+    saving = false;
+  }
+}
+
+async function startPlanned(item) {
+  problem();
+  if (live.on) live.stop();
+  if (!await changePlan('/api/plan/start', { id: item.id })) return;
+  if (editing === item.id) resetPlanForm();
+  $('say').textContent = `Lot ${state.lot.number} is ready. Start listening and call the first bid.`;
+  $('say').lang = 'en';
+  $('heard').textContent = '';
+  go('auction');
+  $('mic').focus({ preventScroll: true });
+}
+
+function editPlanned(item) {
+  editing = item.id;
+  for (const key of ['farmer', 'product', 'qty', 'unit', 'start']) field(key).value = item[key];
+  field('also').value = '';
+  $('plan-title').textContent = 'Edit auction';
+  $('plan-save').textContent = 'Save changes';
+  $('plan-cancel').hidden = false;
+  $('plan-done').textContent = '';
+  planError();
+  drawPreview();
+  planForm.scrollIntoView({ block: 'center' });
+  field('product').focus({ preventScroll: true });
+}
+
+async function deletePlanned(item) {
+  if (!confirm(`Delete the auction for ${item.product} from ${item.farmer}?`)) return;
+  problem();
+  if (!await changePlan('/api/plan/delete', { id: item.id })) return;
+  if (editing === item.id) resetPlanForm();
+  $('plan-done').textContent = `Deleted: ${item.product} from ${item.farmer}`;
+}
+
+planForm.addEventListener('input', () => {
+  planError();
+  $('plan-done').textContent = '';
+  drawPreview();
+});
+planForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  problem();
+  const values = Object.fromEntries(new FormData(planForm));
+  const { item, error } = checkItem(values);
+  if (error) return planError(error);
+  const changed = Boolean(editing);
+  if (!await changePlan('/api/plan/save', { ...values, id: editing })) return undefined;
+  resetPlanForm();
+  $('plan-done').textContent = `${changed ? 'Changes saved' : 'Saved'}: ${item.product} from ${item.farmer}`;
+  return field('product').focus({ preventScroll: true });
+});
+$('plan-cancel').addEventListener('click', resetPlanForm);
+$('up-next-start').addEventListener('click', () => { if (state.plan[0]) startPlanned(state.plan[0]); });
+$('plan-unit').append(...UNIT_CHOICES.map((unit) => Object.assign(document.createElement('option'), { value: unit, textContent: unit })));
+drawPreview();
 
 // ---- Sales ----
 
@@ -470,6 +603,7 @@ function drawAll() {
   drawAuction();
   drawSales();
   drawSettings();
+  drawPlan();
 }
 
 async function refresh() {

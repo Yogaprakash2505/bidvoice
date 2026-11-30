@@ -40,7 +40,24 @@ test('the server saves sales, updates boards, survives a restart, and refuses ba
   assert.equal((await fetch(`${base}/..%2fserver.js`)).status, 404);
   assert.equal((await fetch(`${base}/%ff`)).status, 400);
 
+  const item = { farmer: 'Ravi', product: 'mango', qty: 30, unit: 'box', start: 500 };
+  const added = await (await post('/api/plan/save', item)).json();
+  assert.equal(new Store(file).state.plan[0].product, 'Mangoes');
+  assert.equal((await post('/api/plan/save', { ...item, start: 0 })).status, 400);
+  assert.equal((await post('/api/plan/save', { ...item, id: 'missing' })).status, 400);
+  await post('/api/plan/save', { ...item, id: added.item.id, start: 600 });
+  assert.deepEqual(new Store(file).state.plan.map((p) => p.start), [600]);
+
+  await post('/api/clear', {});
+  assert.equal(new Store(file).state.plan.length, 1, 'clearing sales keeps prepared auctions');
+  assert.equal((await post('/api/plan/start', { id: added.item.id })).status, 200);
+  assert.equal(new Store(file).state.lot.start, 600);
+  assert.equal((await post('/api/plan/delete', { id: added.item.id })).status, 400);
   await post('/api/clear', {});
   assert.equal(new Store(file).state.sales.length, 0);
   await reader.cancel();
+
+  const old = path.join(dir, 'old.json');
+  fs.writeFileSync(old, JSON.stringify({ settings: {}, lot: null, sales: [] }));
+  assert.deepEqual(new Store(old).state.plan, []);
 });

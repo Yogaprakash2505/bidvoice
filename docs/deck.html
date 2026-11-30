@@ -50,7 +50,7 @@ th { color: #123c36; }
 <section>
   <h2>Solution: run the auction by voice, then check each sale</h2>
   <ol>
-    <li><b>Open:</b> "Next item. Lakshmi, tomatoes, 40 boxes, starting price 300 rupees."</li>
+    <li><b>Open:</b> start an auction prepared in Add auction, or say: "Next item. Lakshmi, tomatoes, 40 boxes, starting price 300 rupees."</li>
     <li><b>Bid:</b> "320 rupees, Kumar. 350 rupees, Priya. 380 rupees, Kumar." The board shows the price and highest bidder.</li>
     <li><b>Close:</b> "Winner is Kumar, 350 rupees." BidVoice replies: "Check the price. The highest bid was ₹380, but you said ₹350. What is the correct price?" Nothing is saved.</li>
     <li><b>Correct:</b> "The price is 380 rupees." BidVoice reads back the farmer, quantity, buyer, price and total.</li>
@@ -76,11 +76,11 @@ th { color: #123c36; }
 <section class="mid">
   <h2>The working prototype and what we have tested</h2>
   <ul>
-    <li><b>Built:</b> voice-led auctions, a big screen, corrections, printable records and a 10-auction voice check. Language options: English, Tamil, Hindi, Malayalam, Telugu and Kannada. Use Chrome's microphone, or dictate with Wispr Flow.</li>
+    <li><b>Built:</b> prepare auctions for any product, then take bids by voice. Includes a big screen, corrections, printable records and a 10-auction voice check. Language options: English, Tamil, Hindi, Malayalam, Telugu and Kannada. Use Chrome's microphone, or dictate with Wispr Flow.</li>
     <li><b>How it works:</b> Chrome or Wispr Flow turns speech into text. Our rules find the bids, check the sale and calculate the bills. No AI model makes these decisions, and the main flow needs no API key.</li>
     <li><b>What real testing changed:</b> Chrome often wrote "320" as "300 and 20" and misheard "lot" and "sold". It also heard "Kumar" as "comma". We now join split prices, use clearer phrases and check names more strictly. Teach my voice learns how Chrome writes each name.</li>
     <li><b>English test with Chrome's real speech recognition and two computer voices (32 bids):</b> at normal speed, 14 of 16 bids were right. At fast speed, 7 of 16 were right. The other 11 bids were not counted, and none had the wrong price or buyer. We reran all 32 after fixing two mistakes in our test. The first run had 11 of 16 and 5 of 16 right, also with none wrong. These were quiet computer voices, also used to choose some names and phrases. This does not show accuracy for people.</li>
-    <li><b>Other languages:</b> 34 automated tests pass. A full sale in all six languages also worked in Chrome with simulated speech. The five languages other than English have not been tested with real speech, and fluent speakers still need to check them.</li>
+    <li><b>Other languages:</b> 40 automated tests pass. A full sale in all six languages also worked in Chrome with simulated speech. The five languages other than English have not been tested with real speech, and fluent speakers still need to check them.</li>
   </ul>
   <p><b>Current limits:</b> fast speech is not reliable yet. It is for one auctioneer with a close microphone, and has no login. BidVoice has not been tested in a real market.</p>
 </section>
