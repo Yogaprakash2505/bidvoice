@@ -20,7 +20,7 @@ Open **http://localhost:3000 in Google Chrome**, read the market story or go str
 
 - Built-in voice input normally needs internet access, because the browser's speech service does the recognition.
 - Browsers allow the microphone only on `localhost` or HTTPS.
-- If port 3000 is busy, copy `.env.example` to `.env` and change `PORT`.
+- If port 3000 is busy, change the first `3000` in `"3000:3000"` in `docker-compose.yml`.
 - Without Docker (Node.js 22 or newer): run `npm start`. There is nothing to install.
 
 ## Add auctions
