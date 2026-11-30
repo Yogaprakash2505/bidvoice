@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BidVoice</title>
+  <meta name="description" content="Run a spoken auction. Get checked sale records and bills.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>BidVoice</h1>
+    <nav aria-label="Sections">
+      <button type="button" data-view="auction">Auction</button>
+      <button type="button" data-view="sales">Sales</button>
+      <button type="button" data-view="practice">Voice check</button>
+      <button type="button" data-view="setup">Setup</button>
+    </nav>
+  </header>
+  <p id="problem" class="problem" role="alert" hidden></p>
+
+  <main>
+    <section id="auction" class="stage">
+      <div id="board" class="board" aria-live="polite"></div>
+      <div class="desk">
+        <p id="say" class="say" aria-live="polite">Speak like you normally run an auction.</p>
+        <p id="heard" class="heard"></p>
+        <button type="button" id="mic" class="mic">Start listening</button>
+        <p id="status" class="status" role="status"></p>
+        <form id="type">
+          <label for="text">Use Wispr Flow: click here and dictate. Or type and press Enter.</label>
+          <div><input id="text" maxlength="500" autocomplete="off"><button type="submit">Send</button></div>
+          <p class="small">Dictated text is sent automatically.</p>
+        </form>
+        <details class="help">
+          <summary>What can I say?</summary>
+          <ul>
+            <li>“Next item. Murugan, tomatoes, 40 boxes, starting price 300 rupees.”</li>
+            <li>“320 rupees, Kumar.” Pause, then say the next bid.</li>
+            <li>“Winner is Kumar, 320 rupees.” Then “Yes”, or “The price is 380 rupees.”</li>
+            <li>“Undo”, “No sale” or “Cancel sale”.</li>
+            <li>Between lots: “How much did Murugan’s tomatoes sell for?”</li>
+          </ul>
+        </details>
+        <p><a href="/board" target="_blank" rel="noopener">Open the big screen</a></p>
+      </div>
+    </section>
+
+    <section id="sales" hidden>
+      <div class="head"><h2>Sales</h2><strong id="total"></strong></div>
+      <p id="no-sales">No sales yet. Sales appear here after you say “Yes”.</p>
+      <div id="sale-list"></div>
+      <button type="button" id="clear" class="plain danger">Delete all sales and the open lot</button>
+    </section>
+
+    <section id="practice" hidden>
+      <div id="practice-intro" class="intro">
+        <h2>Voice check</h2>
+        <p>Run 10 short practice auctions with your own voice. Read each script at a steady pace. When BidVoice reads the sale back, say “Yes” if it is right. If not, correct it by voice, then say “Yes”.</p>
+        <p>Before you start, go to <b>Setup</b> and use <b>Teach my voice</b>. These auctions are kept separate from your real sales, and every attempt counts. Reload the page to stop.</p>
+        <button type="button" id="practice-start" class="mic">Start with Chrome’s microphone</button>
+        <button type="button" id="practice-flow" class="plain">Start with Wispr Flow</button>
+      </div>
+      <div id="practice-run" class="stage" hidden>
+        <div id="practice-board" class="board"></div>
+        <div class="desk">
+          <p id="practice-step" class="status"></p>
+          <ol id="script" class="script"></ol>
+          <p id="practice-say" class="say" aria-live="polite"></p>
+          <p id="practice-heard" class="heard"></p>
+          <p id="practice-status" class="status" role="status"></p>
+          <form id="practice-type" hidden>
+            <label for="practice-box">Dictate here with Wispr Flow, one line at a time</label>
+            <input id="practice-box" maxlength="500" autocomplete="off">
+          </form>
+          <button type="button" id="practice-skip" class="plain">I can’t finish this one</button>
+        </div>
+      </div>
+      <div id="practice-result" hidden>
+        <h2>Results</h2>
+        <table><tbody id="practice-rows"></tbody></table>
+        <p id="practice-note"></p>
+        <label for="practice-text">Details to copy</label>
+        <textarea id="practice-text" rows="12" readonly></textarea>
+        <button type="button" id="practice-copy" class="plain">Copy results</button>
+      </div>
+    </section>
+
+    <section id="setup" hidden>
+      <form id="settings">
+        <h2>Setup</h2>
+        <p>Put one name on each line. If Chrome mishears a name, add what it heard after a comma, for example <b>Selvi, selfie</b>.</p>
+        <div class="lists">
+          <label>Buyers<textarea name="buyers" rows="7" required></textarea></label>
+          <label>Farmers<textarea name="farmers" rows="7" required></textarea></label>
+          <label>Products<textarea name="products" rows="7" required></textarea></label>
+        </div>
+        <p id="alike" class="warning" hidden></p>
+        <div class="teach">
+          <button type="button" id="teach" class="plain">Teach my voice</button>
+          <p id="teach-status" class="small" role="status">Say each buyer’s and farmer’s name 3 times. BidVoice learns how Chrome writes them in your voice. Save any changes above first.</p>
+          <p id="teach-line" class="say" aria-live="polite" hidden></p>
+          <p id="teach-heard" class="heard" hidden></p>
+        </div>
+        <div class="lists">
+          <label>Example commission (%)<input name="commission" type="number" min="0" max="50" step="0.01" required></label>
+          <label>Example handling charge (₹ per unit)<input name="handling" type="number" min="0" max="1000" step="0.01" required></label>
+        </div>
+        <p>These are example charges taken from the farmer’s payment. Real charges depend on each market’s rules.</p>
+        <button type="submit" class="mic">Save setup</button>
+        <p id="saved" class="status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

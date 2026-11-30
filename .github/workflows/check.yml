@@ -1,0 +1,32 @@
+name: Check
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - name: Start with Docker Compose, without a .env file
+        run: |
+          docker compose up --build -d
+          for i in $(seq 1 20); do curl -fs http://localhost:3000/ > page.html && break; sleep 1; done
+          grep -q '<title>BidVoice</title>' page.html
+          curl -fs http://localhost:3000/board | grep -q 'BidVoice live board'
+      - name: Save a sale and check that it survives a restart
+        run: |
+          say() { curl -fs -X POST localhost:3000/api/hear -H 'Content-Type: application/json' -d "{\"text\":\"$1\"}" > /dev/null; }
+          say 'Lot 12 Joseph tomatoes 40 crates starting at 300'
+          say '320 Kumar 350 Priya 380 Kumar'
+          say 'sold to Kumar for 380'
+          say 'yes'
+          docker compose restart
+          for i in $(seq 1 20); do curl -fs http://localhost:3000/api/state > state.json && break; sleep 1; done
+          grep -q '"total":15200' state.json
+      - if: failure()
+        run: docker compose logs

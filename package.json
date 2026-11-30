@@ -1,0 +1,12 @@
+{
+  "name": "bidvoice",
+  "version": "1.0.0",
+  "description": "Turns spoken market auctions into checked sale records and bills",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

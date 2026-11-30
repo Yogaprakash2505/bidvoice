@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BidVoice pitch deck</title>
+<style>
+@page { size: 13.333in 7.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", sans-serif; color: #17211f; }
+section { width: 13.333in; height: 7.5in; padding: .5in .85in .35in; break-after: page; border-top: .16in solid #123c36; overflow: hidden; }
+section:last-child { break-after: auto; }
+.cover { background: #123c36; color: #f4f8f3; padding-top: 1.5in; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+h1 { font-size: 76pt; margin: 0 0 .1in; color: #ffb627; }
+h2 { font-size: 29pt; line-height: 1.15; margin: 0 0 .22in; color: #123c36; }
+p, li { font-size: 17.5pt; line-height: 1.38; margin: 0 0 .11in; }
+ul, ol { padding-left: .32in; margin: 0; }
+.big { font-size: 25pt; }
+table { border-collapse: collapse; width: 100%; }
+td, th { font-size: 14.5pt; line-height: 1.3; text-align: left; vertical-align: top; padding: .075in .11in; border-bottom: 1px solid #b8c9c2; }
+th { color: #123c36; }
+.dense td, .dense th { font-size: 12.3pt; padding: .055in .1in; }
+.after { margin-top: .18in; }
+.small { font-size: 12.5pt; color: #4d5c58; }
+.mid p { font-size: 15.5pt; margin-bottom: .08in; }
+.mid td, .mid th { font-size: 13.3pt; padding: .06in .1in; }
+.refs p { font-size: 14.5pt; margin-bottom: .09in; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <h1>BidVoice</h1>
+  <p class="big">Keep the spoken auction. Add a record people can check.</p>
+  <p class="big">Speak the auction. Check the sale. Get the bills.</p>
+  <p style="margin-top:1in">Theme: Livelihoods and small business<br>Yoga Prakash, solo entry<br>Scaler × Wispr Flow, Build for Bharat, Round 2</p>
+</section>
+
+<section>
+  <h2>Problem: a sale is made by voice, but its record is a separate job</h2>
+  <ul>
+    <li><b>User:</b> the auctioneer or auction staff at a farmer group (FPO), co-operative, commission agent or wholesale market.</li>
+    <li><b>Moment:</b> bids change quickly. Someone must remember or write down the price, buyer, farmer and quantity, then prepare the bills.</li>
+    <li><b>Risk:</b> one wrong price affects both the farmer's payment and the buyer's bill. If earlier bids are not recorded, a mistake is hard to check later.</li>
+    <li><b>Why not only use an online auction?</b> Research on the Chandrapur mandi reports that open auctions still had trust despite some collusion, because farmers could challenge wrongdoing. It also reports that farmers and traders there refused to use e-NAM [1]. This is one market. Other studies found benefits from e-NAM.</li>
+  </ul>
+  <p class="after"><b>Our approach:</b> keep the spoken auction and add a digital record.</p>
+  <p class="small">How sales are recorded, how often mistakes happen and what they cost are our assumptions. We found no reliable figures, so the pilot will measure them.</p>
+</section>
+
+<section>
+  <h2>Solution: run the auction by voice, then check each sale</h2>
+  <ol>
+    <li><b>Open:</b> "Next item. Lakshmi, tomatoes, 40 boxes, starting price 300 rupees."</li>
+    <li><b>Bid:</b> "320 rupees, Kumar. 350 rupees, Priya. 380 rupees, Kumar." The board shows the price and highest bidder.</li>
+    <li><b>Close:</b> "Winner is Kumar, 350 rupees." BidVoice replies: "Check the price. The highest bid was ₹380, but you said ₹350. What is the correct price?" Nothing is saved.</li>
+    <li><b>Correct:</b> "The price is 380 rupees." BidVoice reads back the farmer, quantity, buyer, price and total.</li>
+    <li><b>Confirm:</b> "Yes, save it." Only now is the sale saved.</li>
+  </ol>
+  <p class="after"><b>One confirmed sale creates three records:</b> a farmer's statement, a buyer's bill and an auction record. With the demo's example charges, 40 boxes at ₹380 total ₹15,200. After 4% commission (₹608) and ₹2 a box for handling (₹80), the farmer receives ₹14,512.</p>
+</section>
+
+<section>
+  <h2>What makes it different: it checks the sale before billing</h2>
+  <table>
+    <tr><th>What can go wrong</th><th>What BidVoice does</th></tr>
+    <tr><td>The closing price or buyer differs from the highest recorded bid</td><td>Asks for a correction. A "yes" does not answer this question.</td></tr>
+    <tr><td>Someone says "yes" before the read-back has finished</td><td>Ignores it. Only a clear "yes" after the read-back can save the sale.</td></tr>
+    <tr><td>The buyer is not on the list, the bid is not higher, or it is below the starting price</td><td>Does not count the bid, shows the reason and adds it to the auction record.</td></tr>
+    <tr><td>A number is misheard as a very large jump</td><td>Counts it only if it is said again.</td></tr>
+    <tr><td>"Do I hear 400?"</td><td>Recognises that the auctioneer is asking for a price, not recording a bid.</td></tr>
+    <tr><td>Speech recognition gives several possible answers</td><td>Another guess can add a missing detail, but cannot change the prices or names in the first guess. Other guesses are never used while a sale is being checked.</td></tr>
+  </table>
+  <p class="after"><b>Why voice is essential:</b> the auction already happens by speaking. The auctioneer can use voice to run the sale, correct it and confirm it. If the confirmed sale still differs from the highest bid heard, the record says so.</p>
+</section>
+
+<section>
+  <h2>The working prototype and what we have tested</h2>
+  <ul>
+    <li><b>Built:</b> voice-led auctions, a separate big screen, corrections, printable records, questions about saved sales, and a 10-auction voice check. Built-in voice input uses Chrome. Wispr Flow can dictate into a text box.</li>
+    <li><b>How it works:</b> Chrome or Wispr Flow turns speech into text. Our rules find the bids, check the sale and calculate the bills. No AI model makes these decisions, and the main flow needs no API key.</li>
+    <li><b>What real testing changed:</b> Chrome often wrote "320" as "300 and 20" and misheard "lot" and "sold". We now join split prices, use clearer phrases such as "Next item" and "Winner is", and added Teach my voice to learn how Chrome writes each name.</li>
+    <li><b>Computer-voice test with Chrome's real speech recognition:</b> 3 of 3 auctions were finished, and all 3 first read-backs were right. One closing line had to be repeated, and 10 of 12 bids were recorded. This was one computer voice in quiet conditions, using wording chosen partly with that voice. It does not show accuracy for people.</li>
+    <li><b>Also tested:</b> 23 automated tests, plus the full app in Chrome with simulated speech.</li>
+  </ul>
+  <p><b>Current limits:</b> English, one auctioneer, a close microphone and no login. BidVoice has not been tested in a real market.</p>
+</section>
+
+<section>
+  <h2>Addressable market: start small and test our assumptions</h2>
+  <p><b>Starting point:</b> 1,656 mandis were connected to e-NAM by March 2026. It also had 4,724 registered farmer groups (FPOs) and 2.73 lakh registered traders [2].</p>
+  <table>
+    <tr><th>Level</th><th>Auction counters</th><th>Yearly value at ₹999 a month</th><th>How we worked it out</th></tr>
+    <tr><td><b>First market estimate</b></td><td>16,560</td><td>About ₹19.9 crore</td><td>1,656 mandis × 10 counters each. Ten counters is our assumption</td></tr>
+    <tr><td><b>Market we can serve first</b></td><td>3,312</td><td>About ₹4.0 crore</td><td>We assume 20% use suitable spoken auctions and are open to a paid tool</td></tr>
+    <tr><td><b>Three-year goal</b></td><td>300</td><td>About ₹36 lakh</td><td>Our target: about 9% of the market we can serve first</td></tr>
+  </table>
+  <ul class="after">
+    <li>This is a planning estimate, not a count of spoken auctions. e-NAM mandis already have online bidding, and some may have no spoken auctions. That is the biggest uncertainty.</li>
+    <li>Mandis outside e-NAM, plus fish, flower and livestock auctions, could make the market larger. We have not counted them because we have not confirmed reliable totals.</li>
+    <li>The pilot will check the number of counters, the 20% and whether customers will pay ₹999.</li>
+  </ul>
+</section>
+
+<section class="mid">
+  <h2>Business model and competition</h2>
+  <p><b>Who pays:</b> FPOs, co-operatives, commission agents and market operators. <b>Price to test:</b> ₹999 a month for each counter. Farmers do not pay. <b>Value to prove:</b> less typing, quicker bills and fewer disputes. <b>Later:</b> paid setup and links to billing software.</p>
+  <table>
+    <tr><th>Option</th><th>What it does</th><th>Where BidVoice differs</th></tr>
+    <tr><td><b>Paper and memory</b></td><td>Cheap and familiar, and works without internet</td><td>Creates a live board, checks the final sale and calculates bills</td></tr>
+    <tr><td><b>Mandi billing software</b>, such as BUSY and Vyapar [3, 4]</td><td>Billing and accounts. BUSY also advertises auction entry</td><td>Focuses on the spoken auction before billing. These products could become partners or competitors</td></tr>
+    <tr><td><b>Gala Auction Clerk</b> [5], the closest project we found</td><td>Suggests bids from the auctioneer's speech, and a clerk confirms them. It also records sales, results and what each bidder owes</td><td>Built for produce sales: compares the final sale with the highest bid, reads it back, and creates farmer statements and buyer bills. The Gala README does not mention these features</td></tr>
+    <tr><td><b>e-NAM</b></td><td>A national online market for farm goods</td><td>Adds records to spoken auctions. It does not replace e-NAM</td></tr>
+  </table>
+  <p class="after"><b>What we can say:</b> in our searches, we found no product that turns live spoken auctions in India's produce markets into checked sales and bills. Our search was limited, and the individual parts are not new. Speech-recognition auction patents also exist [6], so we need legal advice before a commercial launch.</p>
+</section>
+
+<section>
+  <h2>Third-party dependencies, costs and risks</h2>
+  <table class="dense">
+    <tr><th>Dependency</th><th>Cost</th><th>Availability risk</th><th>Our plan</th></tr>
+    <tr><td><b>Browser speech recognition</b> (Web Speech API)</td><td>No API bill for this prototype. A paid service would add a cost for each minute of audio</td><td>Browser support varies. By default it uses a web service and does not work offline [7]. We have no service guarantee. Noise, accents and names can reduce accuracy</td><td>Wispr Flow and typing are available as backups. Before launch, compare paid and on-device Indian-language services on accuracy, speed, privacy and cost per auction hour</td></tr>
+    <tr><td><b>Wispr Flow</b> (optional)</td><td>Depends on the user's plan. Hackathon participants received one free month of Pro</td><td>Needs a separate app and account. Its service, features or price may change. It does not update the board until dictated text is sent</td><td>Keep it optional and compare it with Chrome using the same scripts. A commercial product would need suitable terms</td></tr>
+    <tr><td><b>Browser and device voices</b></td><td>No API bill for this prototype</td><td>An English voice may be missing. Some browser voices may need internet access</td><td>Show every reply as text. Before launch, test voices on the devices customers use</td></tr>
+    <tr><td><b>AI models and paid APIs</b></td><td>None, so ₹0 for the current auction rules</td><td>None for the rules. They cover fewer ways of speaking than a large AI model might</td><td>Improve the rules using failed sentences, with consent. Keep price checks and bills in code</td></tr>
+    <tr><td><b>Node.js and Docker</b></td><td>Node.js is open source. Docker's base tools are available, but Docker Desktop terms depend on the user</td><td>The first build needs an image download. Image or security updates could cause problems</td><td>No third-party Node packages. Use automated startup checks, and pin exact versions before launch</td></tr>
+    <tr><td><b>Hosting, internet and microphones</b></td><td>₹0 for hosting the local demo. Hosting, support, backups and headsets are future costs</td><td>An outage could stop voice input, and market noise could affect it. The prototype has no login or backups</td><td>Keep the current process as a backup in the pilot. Before real use, add login, encryption, backups and tested microphones. Set prices using measured costs</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Go-to-market: start where clear records help members</h2>
+  <table>
+    <tr><th>Stage</th><th>What we will do</th><th>Move on when</th></tr>
+    <tr><td><b>1. Learn</b><br>Weeks 1–4</td><td>With permission, watch auctions at 3 sites. Speak with farmers, buyers, auctioneers and billing staff. Run practice sales with made-up data in quiet and busy conditions</td><td>At least 2 sites want a trial, and at least 80% of first read-backs are right. No wrong sale is saved in 100 practice sales</td></tr>
+    <tr><td><b>2. Trial</b><br>Months 2–4</td><td>Work with one FPO or co-operative. Add login, backups and its local language. Use 3 counters alongside the current process for 2 weeks. The current record stays official</td><td>At least 95% of first read-backs are right, all saved sales match the official record, and staff want to continue</td></tr>
+    <tr><td><b>3. Paid pilot</b><br>Months 5–8</td><td>Offer ₹999 a counter each month at 5 sites. Reach them through FPO networks, co-operatives and market operators</td><td>At least 3 sites renew, and income covers support, speech and hosting costs</td></tr>
+    <tr><td><b>4. Grow</b><br>From month 9</td><td>Add languages one at a time, plus billing links. Test fish and flower auctions separately. Work with existing billing companies</td><td>Each new market meets the same accuracy, renewal and cost targets</td></tr>
+  </table>
+  <p class="after"><b>Biggest sales risk:</b> some agents or buyers may not want more transparency. We will start with member-owned groups that may benefit from clear records. All figures on this slide are targets, not results.</p>
+</section>
+
+<section>
+  <h2>Impact, main risks and next step</h2>
+  <ul>
+    <li><b>Goal for farmers:</b> a clear statement showing the quantity, price, charges and final payment.</li>
+    <li><b>Goal for buyers and auction teams:</b> quicker bills, and a record to check when there is a question.</li>
+    <li><b>What we will measure:</b> missed bids, first read-back accuracy, wrong sales saved, time from sale to bill, disputes per 100 sales, and paid renewals.</li>
+    <li><b>Main technical risk:</b> fast speech, noise, local languages and similar names. A person could also confirm a mistake. Checks and read-backs lower these risks but cannot remove them.</li>
+    <li><b>Trust limit:</b> BidVoice records what it hears and what the auctioneer confirms. It cannot prove that a sale was fair, or detect bids nobody says aloud.</li>
+    <li><b>Privacy and rules:</b> real use needs consent, market permission, secure accounts, data deletion, local fee rules and a legal review. The demo uses made-up people and example charges.</li>
+  </ul>
+  <p class="big after" style="color:#123c36"><b>Next:</b> test with real auctioneers, starting with one language and one farmer group.</p>
+</section>
+
+<section class="refs">
+  <h2>Sources and calculations</h2>
+  <p>[1] "What's in a Place? On Platformization of Traditional Agricultural Marketplaces", research on the Chandrapur mandi. We used a search summary because we could not open the full paper.<br><span class="small">https://dl.acm.org/doi/full/10.1145/3706598.3714250</span></p>
+  <p>[2] Press Information Bureau, April 2026: e-NAM figures for March 2026.<br><span class="small">https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/apr/doc2026413845801.pdf</span></p>
+  <p>[3] BUSY for Mandi and [4] Vyapar mandi software. Based on search summaries.<br><span class="small">https://busy.in/mandi/ and https://vyaparapp.in/free/small-business-accounting-software/mandi-software</span></p>
+  <p>[5] Gala Auction Clerk README, read on 30 November 2026.<br><span class="small">https://github.com/Chris-203/gala-auction</span></p>
+  <p>[6] Example auction patent that mentions speech recognition. Based on a search summary. This is not legal advice.<br><span class="small">https://patents.google.com/patent/US8036949</span></p>
+  <p>[7] MDN, "Using the Web Speech API". Based on a search summary.<br><span class="small">https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API</span></p>
+  <p><b>Market:</b> ₹999 × 12 = ₹11,988 a counter each year. 16,560 counters = ₹19.85 crore. 3,312 = ₹3.97 crore. 300 = ₹35.96 lakh. <b>Demo sale:</b> 40 × ₹380 = ₹15,200. ₹15,200 − ₹608 − ₹80 = ₹14,512.</p>
+</section>
+</body>
+</html>

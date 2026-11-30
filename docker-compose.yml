@@ -1,0 +1,14 @@
+services:
+  bidvoice:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+    volumes:
+      - bidvoice-data:/app/data
+    init: true
+    restart: unless-stopped
+
+volumes:
+  bidvoice-data:
