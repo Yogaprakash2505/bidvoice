@@ -7,6 +7,15 @@ export function el(tag, className, ...children) {
   return node;
 }
 
+const PICTURES = { tomatoes: 'tomatoes', onions: 'onions', potatoes: 'potatoes' };
+
+function picture(product) {
+  const img = el('img', 'produce');
+  img.src = `/img/${PICTURES[product?.toLowerCase()] ?? 'crate'}.svg`;
+  img.alt = '';
+  return img;
+}
+
 const time = (at) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 export const quantity = (x) => `${x.qty} ${plural(x.unit, x.qty)}`;
 
@@ -15,7 +24,8 @@ export function drawBoard(board, state, heardLot = null) {
   const { lot } = state;
   const last = state.sales.at(-1);
   if (!lot) {
-    const parts = [el('p', 'lot-line', last ? `Lot ${last.lot} ${last.sold ? 'sold' : 'closed without a sale'}` : 'Ready for the first lot')];
+    const parts = [picture(last?.product), el('p', 'lot-line', last ? `Lot ${last.lot} ${last.sold ? 'sold' : 'closed without a sale'}` : 'Ready for the first lot')];
+    if (!last) parts.push(el('p', 'facts', 'Start listening, then introduce the first item.'));
     if (last?.sold) {
       parts.push(el('p', 'price', money(last.price)), el('p', 'buyer', last.buyer),
         el('p', 'facts', `${last.farmer}, ${quantity(last)} of ${last.product.toLowerCase()}, total ${money(last.total)}`));
@@ -37,10 +47,13 @@ export function drawBoard(board, state, heardLot = null) {
   const ladder = el('ol', 'ladder');
   const bids = lot.bids.slice(-6);
   for (const b of [...bids].reverse()) {
-    ladder.append(el('li', b.withdrawn ? 'withdrawn' : '', el('span', '', b.buyer), el('span', '', money(b.price))));
+    const name = el('span', '', b.buyer);
+    [name.dataset.initial] = b.buyer;
+    ladder.append(el('li', b.withdrawn ? 'withdrawn' : '', name, el('span', '', money(b.price))));
   }
   board.dataset.phase = lot.phase;
   board.replaceChildren(...[
+    picture(shown.product),
     el('p', 'lot-line', `Lot ${shown.number}`),
     el('p', 'facts', facts.join(' · ')),
     price,
@@ -50,6 +63,23 @@ export function drawBoard(board, state, heardLot = null) {
     lot.phase === 'nosale' && el('p', 'checking', 'Close without a sale?'),
     ladder,
   ].filter(Boolean));
+}
+
+/** Shows how far the current sale has got. */
+export function drawSteps(list, state) {
+  const { lot } = state;
+  const order = ['open', 'bids', 'check', 'saved'];
+  let now = 'open';
+  if (!lot) now = state.sales.at(-1)?.sold ? 'saved' : 'open';
+  else if (lot.phase === 'check') now = 'check';
+  else if (lot.start || lot.bids.length) now = 'bids';
+  for (const li of list.children) {
+    const at = order.indexOf(li.dataset.step);
+    const current = order.indexOf(now);
+    li.className = at < current || (now === 'saved' && at === current) ? 'done' : at === current ? 'now' : '';
+    if (at === current) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  }
 }
 
 const row = (label, value, className = '') => el('tr', className, el('th', '', label), el('td', '', value));

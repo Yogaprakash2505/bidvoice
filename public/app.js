@@ -1,6 +1,6 @@
 import { freshState, hear, learnSpellings, money } from './auction.js';
 import { LANGUAGES, LINES, localWord } from './languages.js';
-import { drawBoard, drawSale, el } from './view.js';
+import { drawBoard, drawSale, drawSteps, el } from './view.js';
 import { Conversation, Listener, canListen, getLanguage, setLanguage } from './voice.js';
 import { readNames, soundAlikes } from './words.js';
 
@@ -16,7 +16,8 @@ const PROBLEMS = {
 };
 
 let state = freshState();
-let view = 'auction';
+const VIEWS = ['story', 'auction', 'sales', 'practice', 'setup'];
+let view = null;
 
 function problem(text) {
   $('problem').hidden = !text;
@@ -42,6 +43,7 @@ function preview(current, text) {
 
 function drawAuction(heard = '') {
   drawBoard($('board'), state, preview(state, heard));
+  drawSteps($('steps'), state);
 }
 
 const live = new Conversation({
@@ -115,6 +117,8 @@ function drawSales(openLot) {
   const open = new Set([...document.querySelectorAll('.sale[open]')].map((d) => Number(d.dataset.lot)));
   if (openLot) open.add(openLot);
   $('total').textContent = money(state.sales.reduce((sum, s) => sum + (s.total ?? 0), 0));
+  const soldCount = state.sales.filter((s) => s.sold).length;
+  $('sale-count').textContent = soldCount ? `${soldCount} ${soldCount === 1 ? 'lot' : 'lots'} sold` : '';
   $('no-sales').hidden = state.sales.length > 0;
   $('clear').hidden = !state.sales.length && !state.lot;
   $('sale-list').replaceChildren(...[...state.sales].reverse().map((s) => drawSale(s, open.has(s.lot), printSale)));
@@ -470,6 +474,8 @@ function drawAll() {
 
 async function refresh() {
   ({ state } = await request('/api/state'));
+  // After a reload, keep showing the question that still needs an answer.
+  if (state.lot?.phase === 'check' && state.lot.question) $('say').textContent = state.lot.question;
   drawAll();
 }
 
@@ -481,7 +487,7 @@ function show(next) {
     problem();
   }
   view = next;
-  for (const id of ['auction', 'sales', 'practice', 'setup']) $(id).hidden = id !== view;
+  for (const id of VIEWS) $(id).hidden = id !== view;
   document.querySelectorAll('[data-view]').forEach((b) => {
     if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -489,9 +495,35 @@ function show(next) {
   $('saved').textContent = '';
 }
 
-document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+/** The address remembers the page, so Back, Reload and links work. */
+function go(next) {
+  if (location.hash !== `#${next}`) history.pushState(null, '', `#${next}`);
+  const moved = next !== view;
+  show(next);
+  if (moved) window.scrollTo({ top: 0, behavior: 'instant' });
+}
+const pageInAddress = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'story');
 
-show('auction');
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
+document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (event) => {
+  event.preventDefault();
+  if (a.hasAttribute('data-scroll')) document.querySelector(a.getAttribute('href')).scrollIntoView();
+  else go(a.getAttribute('href').slice(1));
+}));
+window.addEventListener('popstate', () => show(pageInAddress()));
+
+$('language-tiles').append(...Object.entries(LANGUAGES).map(([lang, { label }]) => {
+  const tile = el('button', '', el('strong', '', label), el('span', '', `“${LINES[lang].bid(320, localWord('Kumar', lang))}”`));
+  tile.type = 'button';
+  tile.lang = lang;
+  tile.addEventListener('click', () => {
+    chooseLanguage(lang);
+    go('auction');
+  });
+  return tile;
+}));
+
+show(pageInAddress());
 $('mic').disabled = !canListen;
 if (!canListen) problem(PROBLEMS.browser);
 refresh().catch(() => problem(PROBLEMS.server));

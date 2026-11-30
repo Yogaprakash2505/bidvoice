@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1240">
   <title>BidVoice</title>
   <meta name="description" content="Run a spoken auction. Get checked sale records and bills.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -10,69 +11,177 @@
 </head>
 <body>
   <header>
-    <h1>BidVoice</h1>
-    <label class="language">Language <select id="language"></select></label>
+    <a class="brand" href="#story"><img src="icon.svg" alt="" width="36" height="36"><h1>BidVoice</h1></a>
     <nav aria-label="Sections">
+      <button type="button" data-view="story">Story</button>
       <button type="button" data-view="auction">Auction</button>
       <button type="button" data-view="sales">Sales</button>
       <button type="button" data-view="practice">Voice check</button>
       <button type="button" data-view="setup">Setup</button>
     </nav>
+    <label class="language"><span>Language</span> <select id="language" aria-label="Language"></select></label>
   </header>
   <p id="problem" class="problem" role="alert" hidden></p>
 
   <main>
-    <section id="auction" class="stage">
-      <div id="board" class="board" aria-live="polite"></div>
-      <div class="desk">
-        <p id="say" class="say" aria-live="polite">Speak like you normally run an auction.</p>
-        <p id="heard" class="heard"></p>
-        <button type="button" id="mic" class="mic">Start listening</button>
-        <p id="status" class="status" role="status"></p>
-        <form id="type">
-          <label for="text">Use Wispr Flow: click here and dictate. Or type and press Enter.</label>
-          <div><input id="text" maxlength="500" autocomplete="off"><button type="submit">Send</button></div>
-          <p class="small">Dictated text is sent automatically.</p>
-        </form>
-        <details class="help">
-          <summary>What can I say?</summary>
-          <ul>
-            <li id="say-open"></li>
-            <li id="say-bid"></li>
-            <li id="say-close"></li>
-            <li id="say-fix"></li>
-            <li id="say-yes"></li>
-            <li>Pause briefly after each bid.</li>
-            <li>In English: “Undo”, “No sale” or “Cancel sale”.</li>
-            <li>In English, between lots: “How much did Lakshmi’s tomatoes sell for?”</li>
-          </ul>
-        </details>
-        <p><a href="/board" target="_blank" rel="noopener">Open the big screen</a></p>
+    <section id="story">
+      <div class="hero">
+        <img class="hero-art" src="img/market.svg" alt="A produce market at sunrise. An auctioneer stands on a crate of tomatoes while buyers raise their hands.">
+        <div class="hero-copy">
+          <h2>Every bid is spoken. Every sale is checked.</h2>
+          <p>BidVoice turns a live market auction into a clear record for the farmer and the buyer.</p>
+          <div class="actions">
+            <a class="button gold" href="#auction">Start an auction</a>
+            <a class="button clear" href="#chapter-1" data-scroll>Follow Lakshmi’s morning</a>
+          </div>
+        </div>
+      </div>
+
+      <article class="chapter dawn" id="chapter-1">
+        <img src="img/arrive.svg" alt="Lakshmi stands beside her crates of tomatoes at sunrise." loading="lazy">
+        <div class="chapter-copy">
+          <p class="time">5:30 am</p>
+          <h2>Lakshmi arrives with 40 boxes.</h2>
+          <p>Her tomatoes are ready to sell. Soon, one spoken price will decide what she earns today.</p>
+        </div>
+      </article>
+
+      <article class="chapter sunrise">
+        <img src="img/bids.svg" alt="Three buyers raise paddles while the auctioneer calls the bids." loading="lazy">
+        <div class="chapter-copy">
+          <p class="time">6:10 am</p>
+          <h2>The bids come quickly.</h2>
+          <ol class="bid-run">
+            <li><span>Kumar</span><strong>₹320</strong></li>
+            <li><span>Priya</span><strong>₹350</strong></li>
+            <li class="top"><span>Kumar</span><strong>₹380</strong></li>
+          </ol>
+          <p>BidVoice listens and updates the board after each bid it understands.</p>
+        </div>
+      </article>
+
+      <article class="chapter coral">
+        <img src="img/mistake.svg" alt="The highest bid is 380 rupees, but the auctioneer says 350 rupees." loading="lazy">
+        <div class="chapter-copy">
+          <p class="time">6:12 am</p>
+          <h2>Then, one wrong number.</h2>
+          <blockquote>“Winner is Kumar, 350 rupees.”</blockquote>
+          <p>That is ₹30 less for each box. For 40 boxes, the sale total would be</p>
+          <p class="loss">₹1,200 too low</p>
+        </div>
+      </article>
+
+      <article class="chapter day">
+        <img src="img/check.svg" alt="BidVoice asks whether the price is 380 or 350 rupees before saving." loading="lazy">
+        <div class="chapter-copy">
+          <p class="time">A moment later</p>
+          <h2>BidVoice stops and asks.</h2>
+          <div class="talk">
+            <p class="bubble app">Check the price. The highest bid was ₹380, but you said ₹350. What is the correct price?</p>
+            <p class="bubble me">The price is 380 rupees.</p>
+          </div>
+          <p>It reads the corrected sale back. It only saves after a clear “Yes”.</p>
+        </div>
+      </article>
+
+      <article class="chapter noon">
+        <img src="img/record.svg" alt="A farmer's statement for 14,512 rupees and a buyer's bill for 15,200 rupees." loading="lazy">
+        <div class="chapter-copy">
+          <p class="time">6:15 am</p>
+          <h2>One sale. Clear records.</h2>
+          <p>Lakshmi’s statement and Kumar’s bill come from the same saved sale. The auction record also shows the mistake and the correction.</p>
+          <a class="button" href="#auction">Run your own auction</a>
+          <p class="small">This is a made-up story with example charges. Real charges depend on each market.</p>
+        </div>
+      </article>
+
+      <div class="voices">
+        <div class="voices-copy">
+          <h2>Choose your language</h2>
+          <p>Choose one to start an auction in that language.</p>
+        </div>
+        <div id="language-tiles" class="language-tiles"></div>
+        <p class="small">English has had small tests with real speech recognition. The other five have only been tested with text. Please check them with a fluent speaker.</p>
       </div>
     </section>
 
-    <section id="sales" hidden>
-      <div class="head"><h2>Sales</h2><strong id="total"></strong></div>
-      <p id="no-sales">No sales yet. Sales appear here after you say “Yes”.</p>
+    <section id="auction" class="page" hidden>
+      <ol id="steps" class="steps" aria-label="Auction progress">
+        <li data-step="open">Open</li>
+        <li data-step="bids">Take bids</li>
+        <li data-step="check">Check</li>
+        <li data-step="saved">Saved</li>
+      </ol>
+      <div class="stage">
+        <div id="board" class="board" aria-live="polite"></div>
+        <div class="desk">
+          <div class="talk">
+            <p id="say" class="say bubble app" aria-live="polite">Speak like you normally run an auction.</p>
+            <p id="heard" class="heard bubble me"></p>
+          </div>
+          <div class="mic-area">
+            <button type="button" id="mic" class="mic">Start listening</button>
+            <p id="status" class="status" role="status"></p>
+          </div>
+          <form id="type">
+            <label for="text">Dictate with Wispr Flow, or type</label>
+            <div class="field"><input id="text" maxlength="500" autocomplete="off"><button type="submit">Send</button></div>
+            <p class="small">Dictated text is sent automatically.</p>
+          </form>
+          <details class="help">
+            <summary>What can I say?</summary>
+            <ul>
+              <li id="say-open"></li>
+              <li id="say-bid"></li>
+              <li id="say-close"></li>
+              <li id="say-fix"></li>
+              <li id="say-yes"></li>
+              <li>Pause briefly after each bid.</li>
+              <li>In English: “Undo”, “No sale” or “Cancel sale”.</li>
+              <li>In English, between lots: “How much did Lakshmi’s tomatoes sell for?”</li>
+            </ul>
+          </details>
+          <a class="big-link" href="/board" target="_blank" rel="noopener">Open the big screen</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="sales" class="page" hidden>
+      <div class="head">
+        <div><h2>Sales</h2><p id="sale-count"></p></div>
+        <strong id="total"></strong>
+      </div>
+      <div id="no-sales" class="empty">
+        <img src="img/crate.svg" alt="" width="210" height="140">
+        <p>No sales yet. Sales appear here after you say “Yes”.</p>
+        <a class="button" href="#auction">Start an auction</a>
+      </div>
       <div id="sale-list"></div>
       <button type="button" id="clear" class="plain danger">Delete all sales and the open lot</button>
     </section>
 
-    <section id="practice" hidden>
+    <section id="practice" class="page" hidden>
       <div id="practice-intro" class="intro">
-        <h2>Voice check</h2>
-        <p>Run 10 short practice auctions with your own voice. Read each script at a steady pace. When BidVoice reads the sale back, say “Yes” if it is right. If not, correct it by voice, then say “Yes”.</p>
-        <p>Before you start, go to <b>Setup</b> and use <b>Teach my voice</b>. These auctions are kept separate from your real sales, and every attempt counts. Reload the page to stop.</p>
-        <button type="button" id="practice-start" class="mic">Start with Chrome’s microphone</button>
-        <button type="button" id="practice-flow" class="plain">Start with Wispr Flow</button>
+        <div>
+          <h2>Voice check</h2>
+          <p>See how well BidVoice understands you in 10 short practice auctions. Read each script at a steady pace. When BidVoice reads the sale back, say “Yes” if it is right. If not, correct it by voice, then say “Yes”.</p>
+          <p>Before you start, go to <b>Setup</b> and use <b>Teach my voice</b>. These auctions are kept separate from your real sales, and every attempt counts. Reload the page to stop.</p>
+          <div class="actions">
+            <button type="button" id="practice-start">Start with Chrome’s microphone</button>
+            <button type="button" id="practice-flow" class="plain">Start with Wispr Flow</button>
+          </div>
+        </div>
+        <img src="img/check.svg" alt="" width="400" height="300">
       </div>
       <div id="practice-run" class="stage" hidden>
         <div id="practice-board" class="board"></div>
         <div class="desk">
           <p id="practice-step" class="status"></p>
           <ol id="script" class="script"></ol>
-          <p id="practice-say" class="say" aria-live="polite"></p>
-          <p id="practice-heard" class="heard"></p>
+          <div class="talk">
+            <p id="practice-say" class="say bubble app" aria-live="polite"></p>
+            <p id="practice-heard" class="heard bubble me"></p>
+          </div>
           <p id="practice-status" class="status" role="status"></p>
           <form id="practice-type" hidden>
             <label for="practice-box">Dictate here with Wispr Flow, one line at a time</label>
@@ -81,7 +190,7 @@
           <button type="button" id="practice-skip" class="plain">I can’t finish this one</button>
         </div>
       </div>
-      <div id="practice-result" hidden>
+      <div id="practice-result" class="panel" hidden>
         <h2>Results</h2>
         <table><tbody id="practice-rows"></tbody></table>
         <p id="practice-note"></p>
@@ -91,29 +200,36 @@
       </div>
     </section>
 
-    <section id="setup" hidden>
+    <section id="setup" class="page" hidden>
       <form id="settings">
-        <h2>Setup</h2>
-        <p>Put one name on each line. If Chrome mishears a name, add what it heard after a comma, for example <b>Selvi, selfie</b>.</p>
-        <div class="lists">
-          <label>Buyers<textarea name="buyers" rows="7" required></textarea></label>
-          <label>Farmers<textarea name="farmers" rows="7" required></textarea></label>
-          <label>Products<textarea name="products" rows="7" required></textarea></label>
+        <div class="head"><div>
+          <h2>Setup</h2>
+          <p>Put one name on each line. If Chrome mishears a name, add what it heard after a comma, for example <b>Priya, prea</b>.</p>
+        </div></div>
+        <div class="panel lists three">
+          <label>Buyers<textarea name="buyers" rows="6" required></textarea></label>
+          <label>Farmers<textarea name="farmers" rows="6" required></textarea></label>
+          <label>Products<textarea name="products" rows="6" required></textarea></label>
+          <p id="alike" class="warning" hidden></p>
         </div>
-        <p id="alike" class="warning" hidden></p>
         <div class="teach">
-          <button type="button" id="teach" class="plain">Teach my voice</button>
-          <p id="teach-status" class="small" role="status">Say each buyer’s and farmer’s name 3 times. BidVoice learns how Chrome writes them in your voice. Save any changes above first.</p>
-          <p id="teach-line" class="say" aria-live="polite" hidden></p>
-          <p id="teach-heard" class="heard" hidden></p>
+          <div>
+            <h3>Teach BidVoice the names</h3>
+            <p id="teach-status" role="status">Say each buyer’s and farmer’s name 3 times. BidVoice learns how Chrome writes them in your voice. Save any changes above first.</p>
+            <p id="teach-line" class="say" aria-live="polite" hidden></p>
+            <p id="teach-heard" class="heard" hidden></p>
+          </div>
+          <button type="button" id="teach" class="button gold">Teach my voice</button>
         </div>
-        <div class="lists">
+        <div class="panel lists two">
           <label>Example commission (%)<input name="commission" type="number" min="0" max="50" step="0.01" required></label>
           <label>Example handling charge (₹ per unit)<input name="handling" type="number" min="0" max="1000" step="0.01" required></label>
+          <p class="small">These are example charges taken from the farmer’s payment. Real charges depend on each market’s rules.</p>
         </div>
-        <p>These are example charges taken from the farmer’s payment. Real charges depend on each market’s rules.</p>
-        <button type="submit" class="mic">Save setup</button>
-        <p id="saved" class="status" role="status"></p>
+        <div class="save-row">
+          <button type="submit">Save setup</button>
+          <p id="saved" class="status" role="status"></p>
+        </div>
       </form>
     </section>
   </main>

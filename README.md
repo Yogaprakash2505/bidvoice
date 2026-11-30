@@ -16,7 +16,7 @@ You need Docker with Docker Compose. No API keys or `.env` file are needed.
 docker compose up --build
 ```
 
-Open **http://localhost:3000 in Google Chrome**, select **Start listening** and allow the microphone. Select **Open the big screen** (`/board`) for a live board.
+Open **http://localhost:3000 in Google Chrome**, read the market story or go straight to **Auction**. Select **Start listening** and allow the microphone. Select **Open the big screen** (`/board`) for a live board.
 
 - Built-in voice input normally needs internet access, because the browser's speech service does the recognition.
 - Browsers allow the microphone only on `localhost` or HTTPS.
@@ -80,6 +80,8 @@ While someone is still speaking, the auction screen shows what it thinks it is h
 | Replies in six languages | `public/replies.js` |
 | Bids, sale checks, corrections and bills | `public/auction.js` |
 | Listening, speaking and their order | `public/voice.js` |
+| Original pictures and icons, drawn for this project | `public/img/` |
+| Layouts for desktop, tablet and phone | `public/style.css` |
 | Screens, records and voice check | `public/app.js`, `public/view.js`, `public/board.js` |
 | Server, live updates and storage | `server.js` |
 | Pitch deck | `docs/BidVoice-pitch-deck.pdf` |
